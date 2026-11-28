@@ -33,7 +33,7 @@ public class ApiRoute(
 @InternalKastApi
 public class ApiParameter(
     public val name: String,
-    /** `path` o `query`. */
+    /** `path` or `query`. */
     public val location: String,
     public val required: Boolean,
     /** Descriptor of the input class. */
