@@ -271,6 +271,7 @@ KastAPI is a layer on top of Ktor ([ADR-0001](adr/0001-build-on-ktor.md)): it us
 | [0002](adr/0002-serialdescriptor-no-reflection.md) | `SerialDescriptor` instead of `kotlin-reflect` | No reflection: fast startup and compatible with R8 and GraalVM | Models must be `@Serializable`; no default values in OpenAPI |
 | [0003](adr/0003-reified-dsl-before-ksp.md) | DSL with `reified` types in 0.1, KSP later (see the roadmap) | No code generation; fast iteration | One `data class` per endpoint with input |
 | [0004](adr/0004-annotations-module.md) | `kastapi-annotations` module | Module graph without cycles | One extra small module |
+| [0005](adr/0005-declare-route-errors.md) | Declare the errors of a route with a status-to-description map | The errors a handler sends with `HttpError` reach the OpenAPI document | The description is not checked against the handler |
 
 ---
 
