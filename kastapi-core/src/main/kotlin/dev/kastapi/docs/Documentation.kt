@@ -5,6 +5,7 @@ import dev.kastapi.KastApiConfig
 import dev.kastapi.binding.ParamLocation
 import dev.kastapi.errors.ErrorResponse
 import dev.kastapi.openapi.ApiBody
+import dev.kastapi.openapi.ApiError
 import dev.kastapi.openapi.ApiInfo
 import dev.kastapi.openapi.ApiParameter
 import dev.kastapi.openapi.ApiRoute
@@ -73,5 +74,6 @@ private fun RouteDefinition.toApiRoute(): ApiRoute {
         body = if (plan.hasBody) ApiBody(descriptor, plan.pathNames) else null,
         output = if (emptyResponse) null else outputSerializer.descriptor,
         documentsValidationError = !plan.noInput,
+        errors = errors.map { (status, description) -> ApiError(status, description) },
     )
 }

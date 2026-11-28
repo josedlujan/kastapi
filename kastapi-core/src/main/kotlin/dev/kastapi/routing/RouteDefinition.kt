@@ -18,6 +18,8 @@ internal class RouteDefinition(
     val description: String?,
     val tags: List<String>,
     val status: Int,
+    /** Errors the route declares, as status code and description (only for the documentation). */
+    val errors: Map<Int, String>,
     /** Input and output serializers; the OpenAPI documentation reads their descriptors. */
     val inputSerializer: KSerializer<*>,
     val outputSerializer: KSerializer<*>,
