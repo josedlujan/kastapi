@@ -5,6 +5,7 @@ import dev.kastapi.KastCall
 import dev.kastapi.binding.RoutePlan
 import dev.kastapi.binding.routeTemplate
 import dev.kastapi.errors.Messages
+import dev.kastapi.openapi.documentedErrorStatuses
 import dev.kastapi.routing.RouteDefinition
 import dev.kastapi.validation.PatternLimits
 import io.ktor.http.HttpMethod
@@ -30,6 +31,7 @@ internal class RouteDraft(
     val description: String?,
     val tags: List<String>,
     val status: Int,
+    val errors: Map<Int, String>,
     val inputSerializer: KSerializer<*>,
     val outputSerializer: KSerializer<*>,
     val emptyResponse: Boolean,
@@ -47,6 +49,7 @@ internal class RouteDraft(
             description = description,
             tags = tags,
             status = status,
+            errors = errors,
             inputSerializer = inputSerializer,
             outputSerializer = outputSerializer,
             plan = plan,
@@ -75,6 +78,8 @@ internal fun planRoutes(
         result.problems
             .filter { validate || it.fatal }
             .forEach { problems += "${draft.label}: ${it.message}" }
+        // A wrong declaration is reported even with `validate` off: the document could not be generated as declared.
+        declaredErrorProblems(draft, result.plan).forEach { problems += "${draft.label}: $it" }
     }
     if (validate) {
         problems += duplicateRoutes(drafts)
@@ -84,6 +89,24 @@ internal fun planRoutes(
     if (problems.isNotEmpty()) throw KastApiConfigurationException(Messages.configurationProblems(problems))
     return drafts.zip(results).map { (draft, result) -> draft.toDefinition(result.plan) }
 }
+
+/** Problems with the errors that [draft] declares: a status outside 400..599 or one that KastAPI already documents. */
+private fun declaredErrorProblems(
+    draft: RouteDraft,
+    plan: RoutePlan,
+): List<String> {
+    val documented = documentedErrorStatuses(hasBody = plan.hasBody, hasValidationError = !plan.noInput)
+    return draft.errors.keys.mapNotNull { status ->
+        when {
+            status !in MIN_ERROR_STATUS..MAX_ERROR_STATUS -> Messages.invalidErrorStatus(status)
+            status in documented -> Messages.errorStatusAlreadyDocumented(status)
+            else -> null
+        }
+    }
+}
+
+private const val MIN_ERROR_STATUS = 400
+private const val MAX_ERROR_STATUS = 599
 
 /** `GET` routes of the application that match the ones KastAPI reserves for the documentation. */
 private fun reservedRoutes(

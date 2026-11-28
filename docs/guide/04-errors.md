@@ -38,6 +38,25 @@ get<UserPath, User>("/users/{id}") { path ->
 
 `HttpError(status, message)` accepts a status between 400 and 599. The response uses the standard format with `error = "http_error"`.
 
+## Documenting the errors of a route
+
+KastAPI cannot know which `HttpError` a handler throws, so the OpenAPI document does not list it unless you declare it with `errors`: a map from status code to description.
+
+```kotlin
+get<UserPath, User>(
+    "/users/{id}",
+    errors = mapOf(404 to "The user does not exist"),
+) { path ->
+    users[path.id] ?: throw HttpError(404, "User ${path.id} does not exist")
+}
+```
+
+The document gets a `404` response in that operation with your description and the standard error body. A client generated from it knows that the call can answer `404`.
+
+- It is documentation only. KastAPI does not check that the handler throws that error, and it does not stop it from throwing another one.
+- Each status must be between 400 and 599, and it cannot be one that KastAPI already documents for the route: `400`, `413` and `415` on a route with a body, `422` on a route with input, and `500` on every route. Installing fails with `KastApiConfigurationException`, which names the route, even with `validateOnStartup = false`.
+- `errors` is available in `get`, `post`, `put`, `patch` and `delete`. There is no way yet to declare errors for a whole group of routes.
+
 ## Unexpected errors
 
 An unhandled exception responds `500` with a generic message: the body does **not** include the exception or the stack trace. The exception is logged on the server, together with the method and the path.

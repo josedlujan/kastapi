@@ -43,16 +43,31 @@ private enum class ErrorResponseKind(
  * The errors KastAPI can send for [route]: the body errors when it reads a body, a validation error when it has input,
  * and an internal error always. Errors raised by the handler with `HttpError` are not known and not listed.
  */
-private fun errorsOf(route: ApiRoute): List<ErrorResponseKind> =
+private fun errorsOf(
+    hasBody: Boolean,
+    hasValidationError: Boolean,
+): List<ErrorResponseKind> =
     buildList {
-        if (route.body != null) {
+        if (hasBody) {
             add(ErrorResponseKind.BAD_REQUEST)
             add(ErrorResponseKind.PAYLOAD_TOO_LARGE)
             add(ErrorResponseKind.UNSUPPORTED_MEDIA_TYPE)
         }
-        if (route.documentsValidationError) add(ErrorResponseKind.VALIDATION_ERROR)
+        if (hasValidationError) add(ErrorResponseKind.VALIDATION_ERROR)
         add(ErrorResponseKind.INTERNAL_SERVER_ERROR)
     }
+
+/**
+ * The status codes of the errors that KastAPI itself documents for a route, which a route cannot declare again.
+ *
+ * @param hasBody `true` if the route reads a JSON body (it can then respond 400, 413 and 415).
+ * @param hasValidationError `true` if the route has input (it can then respond 422).
+ */
+@InternalKastApi
+public fun documentedErrorStatuses(
+    hasBody: Boolean,
+    hasValidationError: Boolean,
+): Set<Int> = errorsOf(hasBody, hasValidationError).mapTo(LinkedHashSet()) { it.status.toInt() }
 
 /** Generates the OpenAPI 3.1 document from the registered routes. */
 @InternalKastApi
@@ -194,14 +209,26 @@ private fun responses(
     route.output?.let { success["content"] = jsonContent(schemas.schemaOf(it)) }
     responses[route.status.toString()] = JsonObject(success)
 
-    for (kind in errorsOf(route)) {
+    // The errors KastAPI sends are references to shared responses; the ones the route declares are written here,
+    // because their description is different on each route. All of them are listed by status.
+    val errors = sortedMapOf<Int, JsonElement>()
+    for (kind in errorsOf(route.body != null, route.documentsValidationError)) {
         // The declared success response wins if it shares the status with an error.
         if (kind.status in responses) continue
         // Registers the error schema in the same place as before, right after the operation's own schemas.
         schemas.schemaOf(errorResponse)
-        responses[kind.status] = JsonObject(mapOf("\$ref" to JsonPrimitive(RESPONSE_PREFIX + kind.componentName)))
+        errors[kind.status.toInt()] =
+            JsonObject(mapOf("\$ref" to JsonPrimitive(RESPONSE_PREFIX + kind.componentName)))
         usedErrors += kind
     }
+    for (error in route.errors) {
+        if (error.status.toString() in responses || error.status in errors) continue
+        val response = LinkedHashMap<String, JsonElement>()
+        response["description"] = JsonPrimitive(error.description)
+        response["content"] = jsonContent(schemas.schemaOf(errorResponse))
+        errors[error.status] = JsonObject(response)
+    }
+    for ((status, response) in errors) responses[status.toString()] = response
     return JsonObject(responses)
 }
 

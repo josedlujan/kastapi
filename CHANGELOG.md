@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `get`, `post`, `put`, `patch` and `delete` accept `errors`, a map from status code to description, to document in OpenAPI the errors that a handler sends with `HttpError`: `errors = mapOf(404 to "The user does not exist")`. Each one is written in the operation with its description and the error schema. A status outside 400 to 599, or one that KastAPI already documents for the route, fails at startup with `KastApiConfigurationException`, even with `validateOnStartup = false`. See ADR-0005. Code compiled against 0.1 and 0.2 keeps linking.
+
 - A `Release` workflow that runs when a `v*` tag is pushed. It checks that the tag matches the version and the `CHANGELOG`, that the commit is on `main`, runs the CI checks and creates a draft GitHub Release. It uses no secrets and does not publish to Maven Central.
 - A guide on logging and request tracing (`docs/guide/07-logging.md`): what KastAPI logs and with which logger, how to silence it, and how to log every request and follow it with an id using Ktor's `CallLogging` and `CallId` plugins.
 

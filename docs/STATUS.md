@@ -24,7 +24,7 @@ Ordered from most to least important.
 | `@Pattern` time limit is checked while the regex reads the text | A match is stopped after `patternTimeoutMillis`, but one stuck between two reads is not interrupted. Backtracking patterns still cost up to that time per value | A startup warning for suspicious patterns |
 | The `/docs` interface depends on a CDN | Without an internet connection it is not shown; `/openapi.json` is still served | Serve the resources from the application itself (changes the dependency policy) |
 | `kastapi-core` does not include logging (SLF4J) | Without an implementation on the classpath, the `500` error entry and the `@Pattern` time-limit warning are not written | It is documented in the [logging guide](guide/07-logging.md); the example uses logback |
-| Errors raised with `HttpError` are not documented in OpenAPI | A `404` or `409` that a handler sends does not appear in the document (the errors KastAPI itself sends do) | A way to declare them on the route, such as `errors = listOf(404)` (new public API) |
+| Errors cannot be declared for a whole group of routes | `errors` is per route, so a `401` that every protected route can send has to be repeated | An `errors` parameter on `group` (ADR-0005), when authentication needs it |
 | `apiCheck` does not cover the DSL's `inline reified` functions | A change in `get`, `post`... is not detected by the tool | Compiling the example and the tests covers it in part |
 | An own `StatusPages` must be installed before `installKastApi` | Installing it afterwards throws `DuplicatePluginException` | It is documented |
 | `sealed`, polymorphic and contextual types are documented as `{}` | Open schema in OpenAPI | Support for `oneOf` and discriminators |
@@ -45,7 +45,7 @@ Ordered from most to least important.
 
 ### For 0.3
 
-Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies, typed headers and cookies, declaring the errors a route raises with `HttpError`, and internationalization of the messages. The `KastApiConfig` constructor with named arguments, deprecated in 0.2, becomes an error in 0.3 and is removed after that (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
+Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies, typed headers and cookies, and internationalization of the messages. The `KastApiConfig` constructor with named arguments, deprecated in 0.2, becomes an error in 0.3 and is removed after that (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
 
 ### For 1.0
 

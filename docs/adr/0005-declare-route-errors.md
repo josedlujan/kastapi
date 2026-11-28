@@ -1,6 +1,6 @@
 # ADR-0005: Declare the errors of a route with a status-to-description map
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 
 ## Context

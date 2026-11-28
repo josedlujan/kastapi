@@ -124,6 +124,11 @@ internal object Messages {
         millis: Long,
     ): String = "the @Pattern annotation on '$property' took longer than $millis ms and the value was rejected"
 
+    fun invalidErrorStatus(status: Int): String = "the declared error status $status must be between 400 and 599"
+
+    fun errorStatusAlreadyDocumented(status: Int): String =
+        "the declared error status $status is one that KastAPI already documents for this route"
+
     fun invalidPattern(
         property: String,
         regex: String,

@@ -101,6 +101,7 @@ public inline fun <reified I : Any, reified O> KastApi.post(
     description: String? = null,
     tags: List<String> = emptyList(),
     status: Int = 200,        // the default is 201 for post
+    errors: Map<Int, String> = emptyMap(),
     noinline handler: suspend KastCall.(I) -> O,
 )
 ```
@@ -110,6 +111,7 @@ public inline fun <reified I : Any, reified O> KastApi.post(
 - `O = Unit` → response without a body (to use with `204`).
 - `KastCall` is the handler's receiver: it exposes `call: ApplicationCall` (the way out to Ktor) and `fun header(name: String): String?`.
 - `status` defaults: `post` → 201; the rest → 200.
+- `errors` declares, as status code and description, the errors that the handler sends with `HttpError`, so that they appear in the OpenAPI document: `errors = mapOf(404 to "The user does not exist")`. It is documentation only: KastAPI does not check that the handler sends them. Each status must be between 400 and 599 and must not be one that KastAPI already documents for the route (see below); otherwise installing fails with `KastApiConfigurationException`, even with `validateOnStartup = false`.
 - Every `get` route also answers `HEAD` with the same binding, validation, status and headers, and no body. `HEAD` is not listed in the OpenAPI document.
 - There is also `group(prefix: String, tags: List<String> = emptyList(), block: KastApi.() -> Unit)` to group routes under a prefix.
 
@@ -164,7 +166,7 @@ With `validateOnStartup = true`, installing throws `KastApiConfigurationExceptio
 - Path and query parameters as `parameters`, with `required` according to §4.5.
 - Body as a `requestBody` `application/json` with a `$ref` to `components/schemas`.
 - Success response with the declared `status` and its schema; `Unit` = no content.
-- Besides the success response, every operation documents the errors KastAPI itself can send: `400`, `413` and `415` when it reads a body, `422` when it has input, and `500` always. They are `$ref`s to shared responses in `components/responses` (`BadRequest`, `PayloadTooLarge`, `UnsupportedMediaType`, `ValidationError`, `InternalServerError`), all with the error schema (§8); only the ones in use are listed. Errors that a handler raises with `HttpError` are not known to KastAPI and are not listed, and neither are `404` and `405`, which no operation produces by itself.
+- Besides the success response, every operation documents the errors KastAPI itself can send: `400`, `413` and `415` when it reads a body, `422` when it has input, and `500` always. They are `$ref`s to shared responses in `components/responses` (`BadRequest`, `PayloadTooLarge`, `UnsupportedMediaType`, `ValidationError`, `InternalServerError`), all with the error schema (§8); only the ones in use are listed. The errors that a route declares with `errors` are written in the operation, each with its description and the error schema, in order of status with the others. A route cannot declare a status that KastAPI already documents for it. Errors that a handler raises with `HttpError` and the route does not declare are not listed, and neither are `404` and `405` for unknown paths and methods, which no operation produces by itself.
 - Schemas from `SerialDescriptor`: primitive types, nullable (`type: [X, "null"]`), lists (`array`), maps `Map<String, T>` (`additionalProperties`), enums (`enum`), classes (`object` with `properties` and `required`). Component name = simple `serialName` (no package); on a name collision the full name is used.
 - Validation annotations are reflected: `@Min`→`minimum`, `@Max`→`maximum`, `@Length`→`minLength/maxLength` or `minItems/maxItems`, `@Pattern`→`pattern`, `@Email`→`format: email`, `@NotBlank`→`minLength: 1`.
 - The document is generated **once** at startup and cached.

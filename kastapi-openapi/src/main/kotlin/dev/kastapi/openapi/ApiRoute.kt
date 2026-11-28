@@ -27,6 +27,15 @@ public class ApiRoute(
     public val output: SerialDescriptor?,
     /** `true` if the route has input and can therefore respond 422. */
     public val documentsValidationError: Boolean,
+    /** Errors that the route declares, besides the ones KastAPI itself documents. */
+    public val errors: List<ApiError> = emptyList(),
+)
+
+/** An error that a route declares: its [status] (400 to 599) and the [description] shown in the document. */
+@InternalKastApi
+public class ApiError(
+    public val status: Int,
+    public val description: String,
 )
 
 /** Input property that is read from the URL. */

@@ -101,6 +101,37 @@ public class KastApi internal constructor(
         KastApi(routes, metadata, this.prefix.trimEnd('/') + prefix, inheritedTags + tags).block()
     }
 
+    /**
+     * Registers a route without declared errors.
+     *
+     * Kept only so that code compiled against 0.1 and 0.2, which inlined a call to this signature, still links.
+     */
+    @PublishedApi
+    @Suppress("LongParameterList")
+    internal fun <I : Any, O> register(
+        method: HttpMethod,
+        path: String,
+        summary: String?,
+        description: String?,
+        tags: List<String>,
+        status: Int,
+        inputSerializer: KSerializer<I>,
+        outputSerializer: KSerializer<O>,
+        handler: suspend KastCall.(I) -> O,
+    ): Unit =
+        register(
+            method,
+            path,
+            summary,
+            description,
+            tags,
+            status,
+            emptyMap(),
+            inputSerializer,
+            outputSerializer,
+            handler,
+        )
+
     /** Registers a route. Only the DSL's `inline` functions use it. */
     @PublishedApi
     @Suppress("LongParameterList", "UNCHECKED_CAST")
@@ -111,6 +142,7 @@ public class KastApi internal constructor(
         description: String?,
         tags: List<String>,
         status: Int,
+        errors: Map<Int, String>,
         inputSerializer: KSerializer<I>,
         outputSerializer: KSerializer<O>,
         handler: suspend KastCall.(I) -> O,
@@ -124,6 +156,7 @@ public class KastApi internal constructor(
                 description = description,
                 tags = inheritedTags + tags,
                 status = status,
+                errors = errors,
                 inputSerializer = inputSerializer,
                 outputSerializer = outputSerializer,
                 emptyResponse = outputSerializer.descriptor.serialName == serializer<Unit>().descriptor.serialName,
@@ -143,6 +176,9 @@ public class KastApi internal constructor(
  * @param description description for the documentation.
  * @param tags tags for the documentation.
  * @param status success response code.
+ * @param errors errors that the handler can send with [HttpError], as status code (400 to 599) and description. They are
+ * documented in OpenAPI; KastAPI does not check that the handler sends them. A status that KastAPI already documents
+ * for the route (for example 422 on a route with input) is a configuration error.
  * @param handler suspending function that serves the request.
  */
 public inline fun <reified I : Any, reified O> KastApi.get(
@@ -151,9 +187,21 @@ public inline fun <reified I : Any, reified O> KastApi.get(
     description: String? = null,
     tags: List<String> = emptyList(),
     status: Int = 200,
+    errors: Map<Int, String> = emptyMap(),
     noinline handler: suspend KastCall.(I) -> O,
 ) {
-    register(HttpMethod.Get, path, summary, description, tags, status, serializer<I>(), serializer<O>(), handler)
+    register(
+        HttpMethod.Get,
+        path,
+        summary,
+        description,
+        tags,
+        status,
+        errors,
+        serializer<I>(),
+        serializer<O>(),
+        handler,
+    )
 }
 
 /**
@@ -167,9 +215,21 @@ public inline fun <reified I : Any, reified O> KastApi.post(
     description: String? = null,
     tags: List<String> = emptyList(),
     status: Int = 201,
+    errors: Map<Int, String> = emptyMap(),
     noinline handler: suspend KastCall.(I) -> O,
 ) {
-    register(HttpMethod.Post, path, summary, description, tags, status, serializer<I>(), serializer<O>(), handler)
+    register(
+        HttpMethod.Post,
+        path,
+        summary,
+        description,
+        tags,
+        status,
+        errors,
+        serializer<I>(),
+        serializer<O>(),
+        handler,
+    )
 }
 
 /**
@@ -183,9 +243,21 @@ public inline fun <reified I : Any, reified O> KastApi.put(
     description: String? = null,
     tags: List<String> = emptyList(),
     status: Int = 200,
+    errors: Map<Int, String> = emptyMap(),
     noinline handler: suspend KastCall.(I) -> O,
 ) {
-    register(HttpMethod.Put, path, summary, description, tags, status, serializer<I>(), serializer<O>(), handler)
+    register(
+        HttpMethod.Put,
+        path,
+        summary,
+        description,
+        tags,
+        status,
+        errors,
+        serializer<I>(),
+        serializer<O>(),
+        handler,
+    )
 }
 
 /**
@@ -199,9 +271,21 @@ public inline fun <reified I : Any, reified O> KastApi.patch(
     description: String? = null,
     tags: List<String> = emptyList(),
     status: Int = 200,
+    errors: Map<Int, String> = emptyMap(),
     noinline handler: suspend KastCall.(I) -> O,
 ) {
-    register(HttpMethod.Patch, path, summary, description, tags, status, serializer<I>(), serializer<O>(), handler)
+    register(
+        HttpMethod.Patch,
+        path,
+        summary,
+        description,
+        tags,
+        status,
+        errors,
+        serializer<I>(),
+        serializer<O>(),
+        handler,
+    )
 }
 
 /**
@@ -215,7 +299,19 @@ public inline fun <reified I : Any, reified O> KastApi.delete(
     description: String? = null,
     tags: List<String> = emptyList(),
     status: Int = 200,
+    errors: Map<Int, String> = emptyMap(),
     noinline handler: suspend KastCall.(I) -> O,
 ) {
-    register(HttpMethod.Delete, path, summary, description, tags, status, serializer<I>(), serializer<O>(), handler)
+    register(
+        HttpMethod.Delete,
+        path,
+        summary,
+        description,
+        tags,
+        status,
+        errors,
+        serializer<I>(),
+        serializer<O>(),
+        handler,
+    )
 }

@@ -52,7 +52,7 @@ Each route generates an operation with `summary`, `description`, `tags` and an `
 
 ## Limitations in 0.1.x
 
-- Errors that your handler raises with `HttpError` (for example a `404` for a missing resource) are not documented: KastAPI cannot know them. `404` and `405` for unknown paths and methods are not documented either.
+- Errors that your handler raises with `HttpError` (for example a `404` for a missing resource) are documented only if you declare them with `errors` (see [Errors](04-errors.md#documenting-the-errors-of-a-route)). `404` and `405` for unknown paths and methods are not documented.
 - `sealed`, polymorphic and contextual types are documented as an open schema (`{}`).
 - Default values do not appear in the schema.
 
