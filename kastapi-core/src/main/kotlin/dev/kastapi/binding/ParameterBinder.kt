@@ -62,8 +62,10 @@ internal suspend fun RoutePlan.bind(
     for (param in params) {
         val raw =
             when (param.location) {
-                ParamLocation.PATH -> call.pathParameters.getAll(param.name)
-                ParamLocation.QUERY -> call.request.queryParameters.getAll(param.name)
+                ParamLocation.PATH -> call.pathParameters.getAll(param.wireName)
+                ParamLocation.QUERY -> call.request.queryParameters.getAll(param.wireName)
+                ParamLocation.HEADER -> call.request.headers.getAll(param.wireName)
+                ParamLocation.COOKIE -> call.request.cookies[param.wireName]?.let { listOf(it) }
             }
 
         if (raw.isNullOrEmpty()) {
@@ -89,10 +91,10 @@ internal suspend fun RoutePlan.bind(
         if (bytes == null) return BindingResult.PayloadTooLarge
         val body = parseBody(String(bytes, Charsets.UTF_8), json) ?: return BindingResult.MalformedJson
         val ignoreUnknownKeys = json.configuration.ignoreUnknownKeys
-        errors += validateBody(serializer.descriptor, body, pathNames, ignoreUnknownKeys, rules)
+        errors += validateBody(serializer.descriptor, body, nonBodyNames, ignoreUnknownKeys, rules)
         if (body is JsonObject) {
-            // The path wins: properties that come from the URL are discarded from the body.
-            body.filterKeys { it !in pathNames }.forEach { (key, value) -> merged[key] = value }
+            // The path, the headers and the cookies win: the properties that come from them are discarded from the body.
+            body.filterKeys { it !in nonBodyNames }.forEach { (key, value) -> merged[key] = value }
         }
         bodyNullables.forEach { merged.putIfAbsent(it, JsonNull) }
     }
@@ -192,7 +194,7 @@ private fun bindAbsent(
     if (param.nullable) {
         values[param.name] = JsonNull
     } else {
-        errors += ErrorDetail(param.location.label, param.name, ErrorCode.REQUIRED, Messages.REQUIRED)
+        errors += ErrorDetail(param.location.label, param.wireName, ErrorCode.REQUIRED, Messages.REQUIRED)
     }
 }
 
@@ -205,7 +207,7 @@ private fun RoutePlan.bindPresent(
     if (!param.isList) {
         val element = convert(param, raw.first())
         if (element == null) {
-            errors += typeError(param, param.name, raw.first())
+            errors += typeError(param, param.wireName, raw.first())
         } else {
             values[param.name] = element
             checkRules(param, element, errors)
@@ -220,12 +222,12 @@ private fun RoutePlan.bindPresent(
         checkRules(param, array, errors)
     } else {
         converted.forEachIndexed { index, element ->
-            if (element == null) errors += typeError(param, "${param.name}[$index]", raw[index])
+            if (element == null) errors += typeError(param, "${param.wireName}[$index]", raw[index])
         }
     }
 }
 
-/** Applies the validation annotations to an already converted path or query value. */
+/** Applies the validation annotations to an already converted path, query, header or cookie value. */
 private fun RoutePlan.checkRules(
     param: ParamSpec,
     value: JsonElement,
@@ -233,9 +235,9 @@ private fun RoutePlan.checkRules(
 ) {
     for (rule in rules.rulesOf(serializer.descriptor, param.index)) {
         val violation = rule.check(value) ?: continue
-        val detail =
-            ErrorDetail(param.location.label, param.name, violation.code, violation.message, value as? JsonPrimitive)
-        errors += detail
+        // Where the value can be a secret (a header, a cookie), the error does not repeat it.
+        val echoed = if (param.location.echoesValue) value as? JsonPrimitive else null
+        errors += ErrorDetail(param.location.label, param.wireName, violation.code, violation.message, echoed)
     }
 }
 
@@ -244,7 +246,13 @@ private fun typeError(
     field: String,
     text: String,
 ): ErrorDetail =
-    ErrorDetail(param.location.label, field, ErrorCode.TYPE, expectedTypeMessage(param), JsonPrimitive(text))
+    ErrorDetail(
+        param.location.label,
+        field,
+        ErrorCode.TYPE,
+        expectedTypeMessage(param),
+        if (param.location.echoesValue) JsonPrimitive(text) else null,
+    )
 
 private fun expectedTypeMessage(param: ParamSpec): String =
     when (param.scalar) {

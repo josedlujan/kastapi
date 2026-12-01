@@ -60,7 +60,7 @@ private fun RouteDefinition.toApiRoute(): ApiRoute {
         plan.params.map { param ->
             val isPath = param.location == ParamLocation.PATH
             val required = isPath || (!param.hasDefault && !param.nullable)
-            ApiParameter(param.name, param.location.label, required, descriptor, param.index)
+            ApiParameter(param.wireName, param.location.label, required, descriptor, param.index)
         }
     return ApiRoute(
         method = method.value,
@@ -71,7 +71,7 @@ private fun RouteDefinition.toApiRoute(): ApiRoute {
         status = status,
         statusDescription = HttpStatusCode.fromValue(status).description,
         parameters = parameters,
-        body = if (plan.hasBody) ApiBody(descriptor, plan.pathNames) else null,
+        body = if (plan.hasBody) ApiBody(descriptor, plan.nonBodyNames) else null,
         output = if (emptyResponse) null else outputSerializer.descriptor,
         documentsValidationError = !plan.noInput,
         errors = errors.map { (status, description) -> ApiError(status, description) },

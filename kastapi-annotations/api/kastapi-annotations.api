@@ -1,3 +1,23 @@
+public abstract interface annotation class dev/kastapi/input/Cookie : java/lang/annotation/Annotation {
+	public abstract fun name ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kastapi/input/Cookie$Impl : dev/kastapi/input/Cookie {
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final synthetic fun name ()Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/kastapi/input/Header : java/lang/annotation/Annotation {
+	public abstract fun name ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kastapi/input/Header$Impl : dev/kastapi/input/Header {
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final synthetic fun name ()Ljava/lang/String;
+}
+
 public abstract interface annotation class dev/kastapi/validation/Email : java/lang/annotation/Annotation {
 }
 

@@ -2,6 +2,8 @@ package dev.kastapi.binding
 
 import dev.kastapi.NoInput
 import dev.kastapi.errors.Messages
+import dev.kastapi.input.Cookie
+import dev.kastapi.input.Header
 import dev.kastapi.startup.Problem
 import dev.kastapi.validation.PatternLimits
 import dev.kastapi.validation.RuleSet
@@ -12,20 +14,31 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.StructureKind
 
-/** Where the value of an input property comes from. */
+/**
+ * Where the value of an input property comes from.
+ *
+ * [echoesValue] is `false` where the received value can be a secret (`Authorization`, a session cookie): an error
+ * about it never repeats the value.
+ */
 internal enum class ParamLocation(
     val label: String,
+    val echoesValue: Boolean,
 ) {
-    PATH("path"),
-    QUERY("query"),
+    PATH("path", echoesValue = true),
+    QUERY("query", echoesValue = true),
+    HEADER("header", echoesValue = false),
+    COOKIE("cookie", echoesValue = false),
 }
 
 /** Scalar types that can be converted from text (reference §4). */
 internal enum class ScalarType { STRING, INT, LONG, DOUBLE, BOOLEAN, ENUM }
 
-/** How an input property that comes from path or query is obtained and converted. */
+/** How an input property that comes from the path, the query, a header or a cookie is obtained and converted. */
 internal class ParamSpec(
+    /** Name of the property: the key that the decoder reads. */
     val name: String,
+    /** Name on the wire: the path or query parameter, the header or the cookie. It is [name] for path and query. */
+    val wireName: String,
     /** Position of the property in the input's `SerialDescriptor`. */
     val index: Int,
     val location: ParamLocation,
@@ -42,6 +55,20 @@ internal class PlanResult(
     val plan: RoutePlan,
     val problems: List<Problem>,
 )
+
+/** Header or cookie that an input property is read from, as declared by its annotation. */
+private sealed interface ExternalSource {
+    class Named(
+        val location: ParamLocation,
+        val declaredName: String,
+    ) : ExternalSource
+
+    /** The property has both `@Header` and `@Cookie`. */
+    data object Both : ExternalSource
+}
+
+/** A header or cookie name: an HTTP token (RFC 9110). */
+private val HTTP_TOKEN = Regex("[!#$%&'*+\\-.^_`|~0-9A-Za-z]+")
 
 private val PATH_PARAMETER = Regex("\\{([^}/]+)}")
 
@@ -74,8 +101,11 @@ internal class RoutePlan(
     /** Validation annotation rules, compiled when the route is registered. */
     val rules: RuleSet = RuleSet.EMPTY,
 ) {
-    /** Names of the properties read from the URL rather than from the body. */
-    val pathNames: Set<String> = params.filter { it.location == ParamLocation.PATH }.mapTo(HashSet()) { it.name }
+    /**
+     * Names of the properties that are read from the path, a header or a cookie, and so not from the body.
+     * Query properties are not here: a route with a body has none.
+     */
+    val nonBodyNames: Set<String> = params.filter { it.location != ParamLocation.QUERY }.mapTo(HashSet()) { it.name }
 
     companion object {
         private val NO_INPUT_NAME = NoInput.serializer().descriptor.serialName
@@ -113,14 +143,26 @@ internal class RoutePlan(
                 .filter { it !in propertyNames }
                 .forEach { problems += consistency(Messages.pathParameterWithoutProperty(it, descriptor.serialName)) }
 
-            val fromUrl = indices.filter { !hasBody || descriptor.getElementName(it) in pathNames }
+            checkNestedClasses(descriptor, problems)
+            val params =
+                indices.mapNotNull { index ->
+                    val name = descriptor.getElementName(index)
+                    val source = externalSource(descriptor, index)
+                    when {
+                        source != null -> externalSpec(descriptor, index, source, pathNames, problems)
+                        !hasBody || name in pathNames -> paramSpec(descriptor, index, pathNames, problems)
+                        else -> null
+                    }
+                }
+            checkDuplicateWireNames(params, problems)
+            val nonBody = params.filter { it.location != ParamLocation.QUERY }.mapTo(HashSet()) { it.name }
             val plan =
                 RoutePlan(
                     serializer = serializer,
-                    params = fromUrl.mapNotNull { paramSpec(descriptor, it, pathNames, problems) },
+                    params = params,
                     noInput = false,
                     hasBody = hasBody,
-                    bodyNullables = if (hasBody) nullablesWithoutDefault(descriptor, pathNames) else emptyList(),
+                    bodyNullables = if (hasBody) nullablesWithoutDefault(descriptor, nonBody) else emptyList(),
                     rules = RuleSet.build(descriptor, problems, patternLimits),
                 )
             return PlanResult(plan, problems)
@@ -160,6 +202,7 @@ internal class RoutePlan(
 
             return ParamSpec(
                 name = name,
+                wireName = name,
                 index = index,
                 location = location,
                 scalar = scalar,
@@ -168,6 +211,127 @@ internal class RoutePlan(
                 hasDefault = hasDefault,
                 nullable = element.isNullable,
             )
+        }
+
+        /** Where [index] is read from if it has `@Header` or `@Cookie`; `null` if it has neither. */
+        private fun externalSource(
+            descriptor: SerialDescriptor,
+            index: Int,
+        ): ExternalSource? {
+            val annotations = descriptor.getElementAnnotations(index)
+            val header = annotations.filterIsInstance<Header>().firstOrNull()
+            val cookie = annotations.filterIsInstance<Cookie>().firstOrNull()
+            return when {
+                header != null && cookie != null -> ExternalSource.Both
+                header != null -> ExternalSource.Named(ParamLocation.HEADER, header.name)
+                cookie != null -> ExternalSource.Named(ParamLocation.COOKIE, cookie.name)
+                else -> null
+            }
+        }
+
+        /** Specification of a property read from a header or a cookie, or `null` (with a fatal problem) if it cannot. */
+        private fun externalSpec(
+            descriptor: SerialDescriptor,
+            index: Int,
+            source: ExternalSource,
+            pathNames: Set<String>,
+            problems: MutableList<Problem>,
+        ): ParamSpec? {
+            val name = descriptor.getElementName(index)
+            val property = "${descriptor.serialName}.$name"
+            if (source !is ExternalSource.Named) {
+                problems += Problem(Messages.headerAndCookie(property), fatal = true)
+                return null
+            }
+            val location = source.location
+            if (name in pathNames) {
+                problems += Problem(Messages.headerOnPathProperty(property, location.label), fatal = true)
+                return null
+            }
+            val element = descriptor.getElementDescriptor(index)
+            val scalar = scalarTypeOf(element)
+            if (scalar == null) {
+                problems +=
+                    Problem(Messages.headerCookieType(property, element.serialName, location.label), fatal = true)
+                return null
+            }
+            val wireName = source.declaredName.ifBlank { name }
+            if (!HTTP_TOKEN.matches(wireName)) {
+                problems += Problem(Messages.invalidHttpName(property, location.label, wireName), fatal = true)
+                return null
+            }
+            return ParamSpec(
+                name = name,
+                wireName = wireName,
+                index = index,
+                location = location,
+                scalar = scalar,
+                enumNames = enumNamesOf(element),
+                isList = false,
+                hasDefault = descriptor.isElementOptional(index),
+                nullable = element.isNullable,
+            )
+        }
+
+        /** Two properties that read the same header (ignoring case) or the same cookie. */
+        private fun checkDuplicateWireNames(
+            params: List<ParamSpec>,
+            problems: MutableList<Problem>,
+        ) {
+            val external = params.filter { it.location == ParamLocation.HEADER || it.location == ParamLocation.COOKIE }
+            external
+                .groupBy {
+                    it.location to
+                        if (it.location == ParamLocation.HEADER) it.wireName.lowercase() else it.wireName
+                }.filterValues { it.size > 1 }
+                .forEach { (key, specs) ->
+                    val properties = specs.joinToString(", ") { "'${it.name}'" }
+                    problems +=
+                        Problem(
+                            Messages.duplicateWireName(key.first.label, specs.first().wireName, properties),
+                            fatal = true,
+                        )
+                }
+        }
+
+        /** `@Header` and `@Cookie` only work on the input class's own properties, not on nested classes. */
+        private fun checkNestedClasses(
+            root: SerialDescriptor,
+            problems: MutableList<Problem>,
+        ) {
+            val visited = hashSetOf(root.serialName)
+            for (index in 0 until root.elementsCount) visitNested(root.getElementDescriptor(index), visited, problems)
+        }
+
+        private fun visitNested(
+            descriptor: SerialDescriptor,
+            visited: MutableSet<String>,
+            problems: MutableList<Problem>,
+        ) {
+            when {
+                descriptor.isInline -> {
+                    visitNested(descriptor.getElementDescriptor(0), visited, problems)
+                }
+
+                descriptor.kind == StructureKind.LIST -> {
+                    visitNested(descriptor.getElementDescriptor(0), visited, problems)
+                }
+
+                descriptor.kind == StructureKind.MAP -> {
+                    visitNested(descriptor.getElementDescriptor(1), visited, problems)
+                }
+
+                descriptor.kind == StructureKind.CLASS && visited.add(descriptor.serialName) -> {
+                    for (index in 0 until descriptor.elementsCount) {
+                        val annotations = descriptor.getElementAnnotations(index)
+                        if (annotations.any { it is Header || it is Cookie }) {
+                            val property = "${descriptor.serialName}.${descriptor.getElementName(index)}"
+                            problems += Problem(Messages.headerInNestedClass(property), fatal = true)
+                        }
+                        visitNested(descriptor.getElementDescriptor(index), visited, problems)
+                    }
+                }
+            }
         }
 
         private fun checkPathProperty(

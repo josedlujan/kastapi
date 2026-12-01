@@ -40,8 +40,9 @@ private enum class ErrorResponseKind(
 }
 
 /**
- * The errors KastAPI can send for [route]: the body errors when it reads a body, a validation error when it has input,
- * and an internal error always. Errors raised by the handler with `HttpError` are not known and not listed.
+ * The errors KastAPI can send for a route: the body errors when it [hasBody], a validation error when it
+ * [hasValidationError], and an internal error always. Errors raised by the handler with `HttpError` are not known here;
+ * a route lists them with `errors`.
  */
 private fun errorsOf(
     hasBody: Boolean,
@@ -141,9 +142,9 @@ private fun operation(
     route.summary?.let { entries["summary"] = JsonPrimitive(it) }
     route.description?.let { entries["description"] = JsonPrimitive(it) }
     entries["operationId"] = JsonPrimitive(uniqueOperationId(route, operationIds))
-    if (route.parameters.isNotEmpty()) {
-        entries["parameters"] =
-            JsonArray(route.parameters.map { parameter(it, schemas) })
+    val parameters = route.parameters.filterNot { it.isIgnoredByOpenApi() }
+    if (parameters.isNotEmpty()) {
+        entries["parameters"] = JsonArray(parameters.map { parameter(it, schemas) })
     }
     route.body?.let { entries["requestBody"] = requestBody(it, schemas) }
     entries["responses"] = responses(route, schemas, errorResponse, usedErrors)
@@ -166,6 +167,16 @@ private fun uniqueOperationId(
     while (!used.add(candidate)) candidate = "${base}_${suffix++}"
     return candidate
 }
+
+/**
+ * The OpenAPI specification says that a header parameter named `Accept`, `Content-Type` or `Authorization` must be
+ * ignored by tools, so it is not written. The request still reads it (authentication will describe `Authorization`
+ * with a security scheme).
+ */
+private fun ApiParameter.isIgnoredByOpenApi(): Boolean =
+    location == "header" && name.lowercase() in IGNORED_HEADER_PARAMETERS
+
+private val IGNORED_HEADER_PARAMETERS = setOf("accept", "content-type", "authorization")
 
 private fun parameter(
     parameter: ApiParameter,
