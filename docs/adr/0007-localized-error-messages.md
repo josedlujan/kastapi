@@ -1,6 +1,6 @@
 # ADR-0007: Localized error messages chosen with `Accept-Language`
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
 
 ## Context
@@ -84,8 +84,8 @@ Compatibility:
 - Plural forms are code, so each language owns its rules; there is no shared plural engine.
 - Not included: translating the OpenAPI document, the startup problems or the log; reading the language from a cookie or a path prefix; and a catalog loaded from files. If the last is wanted, a small adapter over `ErrorMessages` can be added without changing it.
 
-## Open questions
+## Resolved questions
 
-- Should Spanish be built in? Proposed answer: yes, reviewed by the maintainer.
-- Should `Content-Language` and `Vary` be added? Proposed answer: yes, only when more than one language is configured.
-- Should `KastCall.language` exist now? Proposed answer: yes, it is one read-only property and it is the only way for a handler to localize its own `HttpError`.
+- Spanish is built in, reviewed by the maintainer.
+- `Content-Language` and `Vary: Accept-Language` are added, only when more than one language is configured.
+- `KastCall.language` exists, read-only.
