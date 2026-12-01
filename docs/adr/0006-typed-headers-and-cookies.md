@@ -1,6 +1,6 @@
 # ADR-0006: Typed headers and cookies with `@Header` and `@Cookie`
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 
 ## Context
@@ -65,8 +65,8 @@ Compatibility:
 - Lists in headers and cookies, `@Header` on `NoInput` routes (they have no properties) and reading all the headers as a map are not included.
 - One more concept in the input model: a property can come from four places. The reference and the parameters guide have to say so in one table.
 
-## Open questions
+## Resolved questions
 
-- Is `dev.kastapi.input` the right package? The validation annotations are in `dev.kastapi.validation`, but these are not validation. The alternative is `dev.kastapi`, which holds `HttpError` and `NoInput`.
-- Should `@Cookie` give a `422`, or a `400`? Proposed answer: `422`, as every other input problem, so a client handles one status for "the request values are wrong".
-- Should the names `Cookie` and `Set-Cookie` as `@Header` names be rejected, since there is `@Cookie`? Proposed answer: no, they are legal HTTP headers; it only means the cookie header is read as a whole string.
+- The package is `dev.kastapi.input`: these annotations are not validation, and `dev.kastapi` holds the exceptions and `NoInput`.
+- A missing or wrong header or cookie is a `422`, like any other input problem, so a client handles one status for "the values of the request are wrong".
+- `@Header("Cookie")` and `@Header("Set-Cookie")` are allowed: they are legal HTTP headers, and only mean that the whole header is read as one string.
