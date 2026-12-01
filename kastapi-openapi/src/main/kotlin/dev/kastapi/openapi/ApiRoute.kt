@@ -42,7 +42,7 @@ public class ApiError(
 @InternalKastApi
 public class ApiParameter(
     public val name: String,
-    /** `path` or `query`. */
+    /** `path`, `query`, `header` or `cookie`. */
     public val location: String,
     public val required: Boolean,
     /** Descriptor of the input class. */

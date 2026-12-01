@@ -1,4 +1,4 @@
-# 2. Parameters: path, query and body
+# 2. Parameters: path, query, body, headers and cookies
 
 The input `data class` defines where each value comes from.
 
@@ -6,7 +6,8 @@ The input `data class` defines where each value comes from.
 
 1. A property whose name appears as `{name}` in the route comes from the **path**.
 2. In `GET` and `DELETE`, the remaining properties come from the **query string**.
-3. In `POST`, `PUT` and `PATCH`, if the input has no path properties, **the whole** input is the JSON body. If it has them, the path properties come from the URL and the rest from the body.
+3. A property marked with `@Header` or `@Cookie` comes from a request **header** or **cookie**, in any method (see below).
+4. In `POST`, `PUT` and `PATCH`, if the input has no path properties, **the whole** input is the JSON body. If it has them, the path properties come from the URL and the rest from the body.
 
 ```kotlin
 @Serializable
@@ -54,9 +55,32 @@ If the body also contains `id`, **the URL value wins**. In OpenAPI, the `request
 
 `HEAD` requests to a `get` route are bound and validated in the same way and get the same status, without a body.
 
+## Headers and cookies
+
+Mark a property with `@Header` or `@Cookie` to read it from the request. It is converted and validated like a query parameter:
+
+```kotlin
+@Serializable
+data class CreateOrder(
+    @Header("X-Request-Id") val requestId: String,
+    @Header("If-Match") val etag: String? = null,       // optional
+    @Cookie("session") @Length(min = 20) val session: String,
+    @Min(1) val quantity: Int,                          // from the body, as before
+)
+
+post<CreateOrder, Order>("/orders") { order -> /* order.requestId, order.session, order.quantity */ }
+```
+
+- The name is the header or cookie name. A header name is compared without regard to case; a cookie name is case-sensitive. If you leave it out (`@Header val authorization: String`) the property name is used.
+- Supported types: `String`, `Int`, `Long`, `Double`, `Boolean` and enums. `List` is not supported. A nullable type or a default value makes it optional.
+- In a route with a body, a header or cookie property is not read from the body, and a body key with its name is ignored.
+- A missing or invalid value is a `422` with `location` `header` or `cookie` and the header or cookie name in `field`. **The error never includes the received value**, so a secret such as `Authorization` or a session cookie is not repeated in the response.
+- These mistakes fail at startup, naming the route and the property: both annotations on one property, a property that is also a path parameter, a type that is not supported, a name that is not valid, two properties that read the same header or cookie, and the annotations on a property of a nested class.
+- In the OpenAPI document they are parameters `in: header` and `in: cookie`, except `Accept`, `Content-Type` and `Authorization`: the OpenAPI specification says those must be ignored as parameters, so they are read but not written.
+
 ## Access to the Ktor request
 
-The handler is an extension on `KastCall`, which exposes `call` (Ktor's `ApplicationCall`) and `header(name)`:
+The handler is an extension on `KastCall`, which exposes `call` (Ktor's `ApplicationCall`) and `header(name)`, for the headers that you do not declare in the input:
 
 ```kotlin
 get<NoInput, User>("/me") { User(1, header("X-User") ?: "anonymous") }

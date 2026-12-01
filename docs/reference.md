@@ -121,10 +121,11 @@ Given `I` and the method:
 
 1. **Path params**: each property of `I` whose name appears as `{name}` in the route is taken from the path.
 2. **GET and DELETE**: the remaining properties are taken from the **query string**.
-3. **POST, PUT, PATCH**: if `I` has no path properties, all of `I` is the **JSON body**. If it has path properties, they are combined: path properties from the URL and the others from the body's JSON.
-4. Path and query values (always text) are converted according to the property type: `String`, `Int`, `Long`, `Double`, `Boolean`, `enum` (by serialized name), and `List<T>` of those types in query (`?tag=a&tag=b`).
-5. Optionality: a property with a default value or a nullable type is optional. Without a default and not nullable, it is required.
-6. Query/path properties with unsupported types (nested objects) → startup error (§6).
+3. **Headers and cookies**: a property marked `@Header("Name")` or `@Cookie("name")` (package `dev.kastapi.input`) is read from the request header or cookie, in any method. The name is optional (the property name is used) and a header name is case-insensitive. See [ADR-0006](adr/0006-typed-headers-and-cookies.md).
+4. **POST, PUT, PATCH**: if `I` has no path properties, all of `I` is the **JSON body**. If it has path properties, they are combined: path properties from the URL and the others from the body's JSON.
+5. Path, query, header and cookie values (always text) are converted according to the property type: `String`, `Int`, `Long`, `Double`, `Boolean`, `enum` (by serialized name), and `List<T>` of those types in query only (`?tag=a&tag=b`).
+6. Optionality: a property with a default value or a nullable type is optional. Without a default and not nullable, it is required.
+7. Properties with unsupported types (nested objects) in path, query, header or cookie → startup error (§6). `List` is not supported in path, header or cookie.
 
 A request body must be declared as JSON: `Content-Type: application/json` or any structured type such as `application/problem+json`, in any case, with no `charset` or with `charset=utf-8`. Anything else, including a missing header, gets a `415`. The text is always decoded as UTF-8. An empty body is treated as `{}` whatever its type, and routes without input do not read the body.
 
@@ -193,7 +194,7 @@ Single format for errors (`application/json`):
 | Malformed JSON | 400 | `malformed_json` | — |
 | Body larger than `maxBodyBytes` | 413 | `payload_too_large` | — |
 | Body that is not JSON in UTF-8 according to its `Content-Type` | 415 | `unsupported_media_type` | — |
-| Required field missing | 422 | `validation_error` | `required` |
+| Required field, header or cookie missing | 422 | `validation_error` | `required` |
 | Wrong type (e.g. text in an `Int`) | 422 | `validation_error` | `type` |
 | Unknown field in the body | 422 | `validation_error` | `unknown_field` |
 | An annotation fails | 422 | `validation_error` | `min`, `max`, `length`, `not_blank`, `email`, `pattern` |
@@ -218,4 +219,4 @@ public fun kastTest(block: KastApi.() -> Unit, test: suspend KastTestClient.() -
 
 ## 10. Out of scope for v0.1
 
-Dependency injection, authentication, typed headers/cookies, form-data and files, WebSockets, KSP, generated client, API versioning, CORS (use the Ktor plugin directly via `installKastApi`).
+Dependency injection, authentication, response headers and `Set-Cookie`, form-data and files, WebSockets, KSP, generated client, API versioning, CORS (use the Ktor plugin directly via `installKastApi`).

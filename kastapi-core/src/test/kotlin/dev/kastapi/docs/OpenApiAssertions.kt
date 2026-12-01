@@ -95,7 +95,14 @@ private fun assertParameters(
     val parameters = (operation["parameters"] as? JsonArray).orEmpty().map { it.jsonObject }
     for (parameter in parameters) {
         assertTrue(parameter.text("name").isNotBlank(), "parameter without a name in $path")
-        assertTrue(parameter.text("in") in setOf("path", "query"), "invalid location in $path")
+        assertTrue(parameter.text("in") in setOf("path", "query", "header", "cookie"), "invalid location in $path")
+        // The specification says that these header parameters must be ignored, so they must not be written.
+        if (parameter.text("in") == "header") {
+            assertTrue(
+                parameter.text("name").lowercase() !in setOf("accept", "content-type", "authorization"),
+                "the header parameter ${parameter.text("name")} in $path is ignored by the specification",
+            )
+        }
         assertTrue(parameter.containsKey("schema"), "the parameter ${parameter.text("name")} has no schema")
         val required = parameter.getValue("required").jsonPrimitive.boolean
         if (parameter.text("in") == "path") assertTrue(required, "a path parameter must be required")

@@ -134,6 +134,38 @@ internal object Messages {
         regex: String,
     ): String = "the @Pattern annotation on '$property' has an invalid regular expression: $regex"
 
+    fun headerAndCookie(property: String): String =
+        "property '$property' has both @Header and @Cookie; use only one of them."
+
+    fun headerOnPathProperty(
+        property: String,
+        kind: String,
+    ): String = "property '$property' is a path parameter and cannot also be read from a $kind."
+
+    fun headerCookieType(
+        property: String,
+        typeName: String,
+        kind: String,
+    ): String =
+        "property '$property' (type '$typeName') cannot be read from a $kind: " +
+            "only text, numbers, booleans and enums are supported."
+
+    fun invalidHttpName(
+        property: String,
+        kind: String,
+        name: String,
+    ): String = "property '$property' declares '$name', which is not a valid $kind name."
+
+    fun duplicateWireName(
+        kind: String,
+        name: String,
+        properties: String,
+    ): String = "the $kind '$name' is read by more than one property: $properties."
+
+    fun headerInNestedClass(property: String): String =
+        "the annotation @Header or @Cookie on '$property' only works on the properties of the route's input class, " +
+            "not on the ones of nested classes."
+
     fun unsupportedParameter(
         property: String,
         typeName: String,

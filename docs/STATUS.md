@@ -45,7 +45,7 @@ Ordered from most to least important.
 
 ### For 0.3
 
-Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies, typed headers and cookies, and internationalization of the messages. The `KastApiConfig` constructor with named arguments, deprecated in 0.2, becomes an error in 0.3 and is removed after that (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
+Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies and internationalization of the messages. Typed headers and cookies and the errors declared per route are already on `main`. The `KastApiConfig` constructor with named arguments, deprecated in 0.2, becomes an error in 0.3 and is removed after that (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
 
 ### For 1.0
 

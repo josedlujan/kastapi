@@ -13,7 +13,7 @@ All errors have the same format (`application/json`):
 }
 ```
 
-`details` only appears in validation errors. `location` is `path`, `query` or `body`.
+`details` only appears in validation errors. `location` is `path`, `query`, `header`, `cookie` or `body`. For `header` and `cookie` the `value` is never included, so a secret is not repeated in the response.
 
 ## Error table
 

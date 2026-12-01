@@ -8,7 +8,7 @@ This document explains how KastAPI 0.1 is built and why. For the public behavior
 
 The handler's types are the contract. An input `@Serializable` `data class` and an output one define, with no extra code:
 
-- the binding (where each piece of data comes from: path, query or body),
+- the binding (where each piece of data comes from: path, query, body, a header or a cookie),
 - the validation (annotations),
 - the serialization,
 - the OpenAPI 3.1 documentation.
@@ -41,7 +41,7 @@ graph LR
 
 | Module | Responsibility | Root package | Visibility |
 | --- | --- | --- | --- |
-| `kastapi-annotations` | Validation annotations (`@Min`, `@Max`, `@Length`, `@NotBlank`, `@Email`, `@Pattern`) | `dev.kastapi.validation` | Public |
+| `kastapi-annotations` | Validation annotations (`@Min`, `@Max`, `@Length`, `@NotBlank`, `@Email`, `@Pattern`) and input annotations (`@Header`, `@Cookie`) | `dev.kastapi.validation`, `dev.kastapi.input` | Public |
 | `kastapi-core` | DSL, binding, validation, errors, mounting in Ktor and startup validation | `dev.kastapi` | Public (DSL) and `internal` (the rest) |
 | `kastapi-openapi` | Schemas, OpenAPI document and Swagger UI HTML | `dev.kastapi.openapi` | Public only because of a Kotlin limitation across modules (see section 9) |
 | `kastapi-test` | `kastTest` and `KastTestClient` | `dev.kastapi.test` | Public |
@@ -63,7 +63,7 @@ dev.kastapi
 ├── HttpError.kt        Public exception
 ├── NoInput.kt          @Serializable object for routes without input
 ├── routing/            Route definition and mounting in Ktor      (internal)
-├── binding/            path, query, body → JsonObject → I         (internal)
+├── binding/            path, query, body, headers, cookies → JsonObject → I   (internal)
 ├── validation/         Validation engine                          (internal)
 ├── errors/             Error format, StatusPages and messages     (internal)
 ├── startup/            Startup validations                        (internal)
@@ -110,12 +110,12 @@ With `validateOnStartup = true`, `KastApiConfigurationException` is thrown with 
 
 - A route `{param}` without a property in the input.
 - A nullable path property or one with a default value.
-- An unsupported type in path or query.
+- An unsupported type in path, query, header or cookie, and the misuse of `@Header` and `@Cookie` (ADR-0006).
 - A duplicate method and route.
 - An annotation on an incompatible type (for example, `@Email` on an `Int`).
 - A `GET` route that matches `docsPath` or `openApiPath`.
 
-Problems are of two kinds. **Fatal** ones prevent building the route: a type that cannot be bound from path or query, an input that is not a `data class`, and an invalid `@Pattern` regex. **Consistency** problems are the rest. With `validateOnStartup = false` only the fatal ones are reported, because without them the route could not work.
+Problems are of two kinds. **Fatal** ones prevent building the route: a type that cannot be bound from path, query, header or cookie, a wrong `@Header` or `@Cookie`, an input that is not a `data class`, and an invalid `@Pattern` regex. **Consistency** problems are the rest. With `validateOnStartup = false` only the fatal ones are reported, because without them the route could not work.
 
 - Two routes are duplicates if they have the same method and the same template, ignoring parameter names (`/u/{id}` and `/u/{key}` match the same URLs).
 - `@Min` and `@Max` apply to numeric types; `@Length`, to `String` and `List`; `@NotBlank`, `@Email` and `@Pattern`, to `String`. A `value class` is evaluated by the type it wraps.
@@ -149,10 +149,12 @@ flowchart TD
 | GET, DELETE | path | query string |
 | POST, PUT, PATCH without path properties | | all of `I` is the JSON body |
 | POST, PUT, PATCH with path properties | path | JSON body |
+| Any method, property with `@Header` or `@Cookie` | | the request header or cookie, and it is not read from the body |
 
 - Path and query values arrive as text and are converted according to the property type: `String`, `Int`, `Long`, `Double`, `Boolean`, `enum` (by serialized name) and, in query, `List<T>` of those types (`?tag=a&tag=b`).
 - Optional = with a default value or nullable. Required = without a default value and not nullable.
-- Nested objects in path or query are not supported (startup error).
+- Nested objects in path, query, header or cookie are not supported (startup error), and neither are lists in path, header or cookie.
+- The error for a header or cookie never repeats the received value (`ParamLocation.echoesValue`), because it can be a secret. `Authorization`, `Accept` and `Content-Type` are read but not written as parameters in the OpenAPI document, which the specification says must ignore them.
 - A `JsonObject` is built and decoded with `json.decodeFromJsonElement(serializer<I>(), ...)` ([ADR-0002](adr/0002-serialdescriptor-no-reflection.md)).
 - Before decoding, `binding/BodyValidator` walks the `SerialDescriptor` against the body's JSON and collects all errors (`required`, `type`, `unknown_field`), with `field` in dot and index notation.
 - The `Content-Type` is checked first (`binding/ParameterBinder.kt`): JSON or a structured `+json` type, with no `charset` or `charset=utf-8`; otherwise `415 unsupported_media_type`. The text is always decoded as UTF-8. An empty body is accepted whatever its type.
@@ -206,7 +208,7 @@ Single format (`application/json`):
 | `throw HttpError(status, msg)` | the given one | `http_error` |
 | Unhandled exception | 500 | `internal_error` |
 
-- `location` is `path`, `query` or `body`. `field` uses dots and indexes: `items[2].name`.
+- `location` is `path`, `query`, `header`, `cookie` or `body`. `field` uses dots and indexes: `items[2].name`.
 - The 500 never includes the stack trace in the body; it is logged with the application's logger, with the method, the path and the exception. An `HttpError` is not logged as a server error.
 - `routing/RouteMounter.kt` mounts every `GET` route a second time for `HEAD`, with the same handler; the server drops the body.
 - The `Allow` header of a `405` is computed from the registered routes (`routing/Allow.kt`): the methods of every route whose template matches the request path, in a fixed order, with `HEAD` added after `GET`. Ktor answers `404` when a path with parameters exists but not for that method; the `404` handler turns that case into a `405`. Routes that the application declares with plain Ktor are not known, so their `405` has no `Allow`.
@@ -242,7 +244,7 @@ flowchart LR
 
 ### 6.2 Document
 
-- When `installKastApi` finishes, `core` translates each route into a neutral `ApiRoute` (`docs/Documentation.kt`): method, route, metadata, parameters classified as `path` or `query` (with their `required`), body, output and whether the route has input. `openapi` also receives the standard error's descriptor for the 422 response.
+- When `installKastApi` finishes, `core` translates each route into a neutral `ApiRoute` (`docs/Documentation.kt`): method, route, metadata, parameters classified as `path`, `query`, `header` or `cookie` (with their `required`), body, output and whether the route has input. `openapi` also receives the standard error's descriptor for the 422 response.
 - `OpenApiGenerator.generate` builds the document as a `JsonObject` (`openapi: 3.1.0`, `info`, `paths`, `components.schemas`). It is generated **once** at startup and served from memory.
 - An operation carries `tags`, `summary`, `description`, `operationId` (`get_users_id`; the root is `get_root` and a duplicate gets `_2`), `parameters`, `requestBody` and `responses`. Parameters do not admit `null`: an absent value already equals `null`.
 - If the input mixes path and body properties, the `requestBody` points to a derived component `<Name>Body` without the path properties. The body is `required` only if it has some property without a default value and not nullable.
@@ -308,4 +310,4 @@ Versions are pinned in `gradle/libs.versions.toml` and are always stable.
 
 ## 11. Out of scope for 0.1
 
-Dependency injection, authentication, typed headers and cookies, forms and files, WebSockets, KSP, a generated client, API versioning and CORS of its own. The following phases are in the [roadmap](ROADMAP.md) and the current status is in [STATUS.md](STATUS.md).
+Dependency injection, authentication, response headers and `Set-Cookie`, forms and files, WebSockets, KSP, a generated client, API versioning and CORS of its own. The following phases are in the [roadmap](ROADMAP.md) and the current status is in [STATUS.md](STATUS.md).
