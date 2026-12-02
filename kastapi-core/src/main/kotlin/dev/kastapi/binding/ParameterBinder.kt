@@ -1,10 +1,10 @@
 package dev.kastapi.binding
 
+import dev.kastapi.ErrorMessages
 import dev.kastapi.NoInput
 import dev.kastapi.errors.ErrorCode
 import dev.kastapi.errors.ErrorDetail
 import dev.kastapi.errors.ErrorLocation
-import dev.kastapi.errors.Messages
 import io.ktor.http.BadContentTypeFormatException
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -53,6 +53,7 @@ internal suspend fun RoutePlan.bind(
     call: RoutingCall,
     json: Json,
     maxBodyBytes: Long,
+    messages: ErrorMessages,
 ): BindingResult {
     if (noInput) return BindingResult.Success(NoInput)
 
@@ -69,15 +70,15 @@ internal suspend fun RoutePlan.bind(
             }
 
         if (raw.isNullOrEmpty()) {
-            bindAbsent(param, urlValues, errors)
+            bindAbsent(param, urlValues, errors, messages)
         } else {
-            bindPresent(param, raw, urlValues, errors)
+            bindPresent(param, raw, urlValues, errors, messages)
         }
     }
 
     val merged = mutableMapOf<String, JsonElement>()
     if (hasBody) {
-        val mediaTypeProblem = mediaTypeProblem(call.request.headers[HttpHeaders.ContentType])
+        val mediaTypeProblem = mediaTypeProblem(call.request.headers[HttpHeaders.ContentType], messages)
         val declared = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
         // A declared body with the wrong type is rejected without reading it.
         if (mediaTypeProblem != null && declared != null && declared > 0) {
@@ -91,7 +92,7 @@ internal suspend fun RoutePlan.bind(
         if (bytes == null) return BindingResult.PayloadTooLarge
         val body = parseBody(String(bytes, Charsets.UTF_8), json) ?: return BindingResult.MalformedJson
         val ignoreUnknownKeys = json.configuration.ignoreUnknownKeys
-        errors += validateBody(serializer.descriptor, body, nonBodyNames, ignoreUnknownKeys, rules)
+        errors += validateBody(serializer.descriptor, body, nonBodyNames, ignoreUnknownKeys, rules, messages)
         if (body is JsonObject) {
             // The path, the headers and the cookies win: the properties that come from them are discarded from the body.
             body.filterKeys { it !in nonBodyNames }.forEach { (key, value) -> merged[key] = value }
@@ -101,7 +102,7 @@ internal suspend fun RoutePlan.bind(
 
     if (errors.isNotEmpty()) return BindingResult.Failure(errors)
     merged.putAll(urlValues)
-    return decode(JsonObject(merged), json)
+    return decode(JsonObject(merged), json, messages)
 }
 
 /**
@@ -126,13 +127,16 @@ private const val MAX_ECHOED_HEADER = 80
  * if it is: `application/json` or any
  * structured JSON type such as `application/problem+json`, in any case, and with no `charset` or `charset=utf-8`.
  */
-internal fun mediaTypeProblem(header: String?): String? {
-    if (header == null) return Messages.contentTypeNotJson(null)
+internal fun mediaTypeProblem(
+    header: String?,
+    messages: ErrorMessages = ErrorMessages(),
+): String? {
+    if (header == null) return messages.contentTypeNotJson(null)
     val type =
         try {
             ContentType.parse(header)
         } catch (_: BadContentTypeFormatException) {
-            return Messages.contentTypeNotJson(printable(header))
+            return messages.contentTypeNotJson(printable(header))
         }
     val isJson =
         type.contentType.equals("application", ignoreCase = true) &&
@@ -140,12 +144,12 @@ internal fun mediaTypeProblem(header: String?): String? {
                 type.contentSubtype.equals("json", ignoreCase = true) ||
                     type.contentSubtype.endsWith("+json", ignoreCase = true)
             )
-    if (!isJson) return Messages.contentTypeNotJson(printable(header))
+    if (!isJson) return messages.contentTypeNotJson(printable(header))
     val charset = type.parameter("charset")?.trim()?.trim('"')
     if (charset != null &&
         !charset.equals("utf-8", ignoreCase = true)
     ) {
-        return Messages.contentTypeNotUtf8(printable(charset))
+        return messages.contentTypeNotUtf8(printable(charset))
     }
     return null
 }
@@ -174,19 +178,21 @@ private fun parseBody(
 private fun RoutePlan.decode(
     element: JsonObject,
     json: Json,
+    messages: ErrorMessages,
 ): BindingResult =
     try {
         BindingResult.Success(json.decodeFromJsonElement(serializer, element))
     } catch (_: SerializationException) {
         // Last resort: the validator did not detect the problem (uncommon types).
         val location = if (hasBody) ErrorLocation.BODY else ErrorLocation.QUERY
-        BindingResult.Failure(listOf(ErrorDetail(location, "", ErrorCode.TYPE, Messages.INVALID_BODY)))
+        BindingResult.Failure(listOf(ErrorDetail(location, "", ErrorCode.TYPE, messages.invalidBody)))
     }
 
 private fun bindAbsent(
     param: ParamSpec,
     values: MutableMap<String, JsonElement>,
     errors: MutableList<ErrorDetail>,
+    messages: ErrorMessages,
 ) {
     // With a default value it is omitted: the decoder applies it.
     if (param.hasDefault) return
@@ -194,7 +200,7 @@ private fun bindAbsent(
     if (param.nullable) {
         values[param.name] = JsonNull
     } else {
-        errors += ErrorDetail(param.location.label, param.wireName, ErrorCode.REQUIRED, Messages.REQUIRED)
+        errors += ErrorDetail(param.location.label, param.wireName, ErrorCode.REQUIRED, messages.required)
     }
 }
 
@@ -203,14 +209,15 @@ private fun RoutePlan.bindPresent(
     raw: List<String>,
     values: MutableMap<String, JsonElement>,
     errors: MutableList<ErrorDetail>,
+    messages: ErrorMessages,
 ) {
     if (!param.isList) {
         val element = convert(param, raw.first())
         if (element == null) {
-            errors += typeError(param, param.wireName, raw.first())
+            errors += typeError(param, param.wireName, raw.first(), messages)
         } else {
             values[param.name] = element
-            checkRules(param, element, errors)
+            checkRules(param, element, errors, messages)
         }
         return
     }
@@ -219,10 +226,10 @@ private fun RoutePlan.bindPresent(
     if (converted.all { it != null }) {
         val array = JsonArray(converted.filterNotNull())
         values[param.name] = array
-        checkRules(param, array, errors)
+        checkRules(param, array, errors, messages)
     } else {
         converted.forEachIndexed { index, element ->
-            if (element == null) errors += typeError(param, "${param.wireName}[$index]", raw[index])
+            if (element == null) errors += typeError(param, "${param.wireName}[$index]", raw[index], messages)
         }
     }
 }
@@ -232,9 +239,10 @@ private fun RoutePlan.checkRules(
     param: ParamSpec,
     value: JsonElement,
     errors: MutableList<ErrorDetail>,
+    messages: ErrorMessages,
 ) {
     for (rule in rules.rulesOf(serializer.descriptor, param.index)) {
-        val violation = rule.check(value) ?: continue
+        val violation = rule.check(value, messages) ?: continue
         // Where the value can be a secret (a header, a cookie), the error does not repeat it.
         val echoed = if (param.location.echoesValue) value as? JsonPrimitive else null
         errors += ErrorDetail(param.location.label, param.wireName, violation.code, violation.message, echoed)
@@ -245,22 +253,26 @@ private fun typeError(
     param: ParamSpec,
     field: String,
     text: String,
+    messages: ErrorMessages,
 ): ErrorDetail =
     ErrorDetail(
         param.location.label,
         field,
         ErrorCode.TYPE,
-        expectedTypeMessage(param),
+        expectedTypeMessage(param, messages),
         if (param.location.echoesValue) JsonPrimitive(text) else null,
     )
 
-private fun expectedTypeMessage(param: ParamSpec): String =
+private fun expectedTypeMessage(
+    param: ParamSpec,
+    messages: ErrorMessages,
+): String =
     when (param.scalar) {
-        ScalarType.STRING -> Messages.EXPECTED_TEXT
-        ScalarType.INT, ScalarType.LONG -> Messages.EXPECTED_INTEGER
-        ScalarType.DOUBLE -> Messages.EXPECTED_DECIMAL
-        ScalarType.BOOLEAN -> Messages.EXPECTED_BOOLEAN
-        ScalarType.ENUM -> Messages.expectedOneOf(param.enumNames)
+        ScalarType.STRING -> messages.expectedText
+        ScalarType.INT, ScalarType.LONG -> messages.expectedInteger
+        ScalarType.DOUBLE -> messages.expectedDecimal
+        ScalarType.BOOLEAN -> messages.expectedBoolean
+        ScalarType.ENUM -> messages.expectedOneOf(param.enumNames)
     }
 
 /** Converts [text] to the type of [param]; returns `null` if it is not valid. */

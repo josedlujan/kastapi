@@ -1,5 +1,6 @@
 package dev.kastapi
 
+import dev.kastapi.errors.LanguageCatalog
 import kotlinx.serialization.json.Json
 
 /**
@@ -23,6 +24,11 @@ import kotlinx.serialization.json.Json
  * `pattern` error without being matched. Must be positive.
  * @property patternTimeoutMillis time a single `@Pattern` match may take; if it takes longer, matching stops and the
  * value is a `pattern` error. This protects the server from regular expressions that backtrack a lot. Must be positive.
+ * @property languages the languages of the error messages by language tag (lower case, such as `en` or `pt-br`). The
+ * language of a request is chosen with its `Accept-Language` header. By default, English and Spanish. Must not be
+ * empty. See [ErrorMessages].
+ * @property defaultLanguage the tag, among [languages], used when the request does not ask for a language that is
+ * available. By default `en`.
  */
 public class KastApiConfig internal constructor(
     builder: Builder,
@@ -34,11 +40,21 @@ public class KastApiConfig internal constructor(
     public val maxBodyBytes: Long = builder.maxBodyBytes
     public val maxPatternInputLength: Int = builder.maxPatternInputLength
     public val patternTimeoutMillis: Long = builder.patternTimeoutMillis
+    public val languages: Map<String, ErrorMessages> = normalizeLanguages(builder.languages)
+    public val defaultLanguage: String = builder.defaultLanguage.lowercase()
+
+    /** Chooses the language of each request among [languages]. */
+    internal val catalog: LanguageCatalog
 
     init {
         require(maxBodyBytes > 0) { "maxBodyBytes must be positive, but was $maxBodyBytes" }
         require(maxPatternInputLength > 0) { "maxPatternInputLength must be positive, but was $maxPatternInputLength" }
         require(patternTimeoutMillis > 0) { "patternTimeoutMillis must be positive, but was $patternTimeoutMillis" }
+        require(languages.isNotEmpty()) { "languages must not be empty" }
+        require(defaultLanguage in languages) {
+            "defaultLanguage '$defaultLanguage' must be one of the languages: ${languages.keys}"
+        }
+        catalog = LanguageCatalog(languages, defaultLanguage)
     }
 
     /**
@@ -98,6 +114,15 @@ public class KastApiConfig internal constructor(
          * `pattern` error. Must be positive. Default 100.
          */
         public var patternTimeoutMillis: Long = DEFAULT_PATTERN_TIMEOUT_MILLIS
+
+        /**
+         * The languages of the error messages by language tag. The tag is compared without regard to case, and two
+         * tags that differ only in case are an error. Must not be empty. Default: English (`en`) and Spanish (`es`).
+         */
+        public var languages: Map<String, ErrorMessages> = DEFAULT_LANGUAGES
+
+        /** The language used when a request does not ask for one that is available. Default `en`. */
+        public var defaultLanguage: String = DEFAULT_LANGUAGE
     }
 
     override fun equals(other: Any?): Boolean =
@@ -110,7 +135,9 @@ public class KastApiConfig internal constructor(
                     validateOnStartup == other.validateOnStartup &&
                     maxBodyBytes == other.maxBodyBytes &&
                     maxPatternInputLength == other.maxPatternInputLength &&
-                    patternTimeoutMillis == other.patternTimeoutMillis
+                    patternTimeoutMillis == other.patternTimeoutMillis &&
+                    languages == other.languages &&
+                    defaultLanguage == other.defaultLanguage
             )
 
     override fun hashCode(): Int {
@@ -121,13 +148,16 @@ public class KastApiConfig internal constructor(
         result = 31 * result + maxBodyBytes.hashCode()
         result = 31 * result + maxPatternInputLength.hashCode()
         result = 31 * result + patternTimeoutMillis.hashCode()
+        result = 31 * result + languages.hashCode()
+        result = 31 * result + defaultLanguage.hashCode()
         return result
     }
 
     override fun toString(): String =
         "KastApiConfig(docsPath=$docsPath, openApiPath=$openApiPath, json=$json, " +
             "validateOnStartup=$validateOnStartup, maxBodyBytes=$maxBodyBytes, " +
-            "maxPatternInputLength=$maxPatternInputLength, patternTimeoutMillis=$patternTimeoutMillis)"
+            "maxPatternInputLength=$maxPatternInputLength, patternTimeoutMillis=$patternTimeoutMillis, " +
+            "languages=${languages.keys}, defaultLanguage=$defaultLanguage)"
 }
 
 /** Creates a configuration with every default. */
@@ -142,6 +172,15 @@ private const val DEFAULT_OPENAPI_PATH = "/openapi.json"
 private const val DEFAULT_MAX_BODY_BYTES = 1_048_576L
 private const val DEFAULT_MAX_PATTERN_INPUT_LENGTH = 10_000
 private const val DEFAULT_PATTERN_TIMEOUT_MILLIS = 100L
+private const val DEFAULT_LANGUAGE = "en"
+private const val MAX_LANGUAGE_TAG_LENGTH = 35
+
+// One shared instance, like `DEFAULT_JSON`: messages compare by identity, so this keeps two default configurations
+// equal.
+private val DEFAULT_LANGUAGES: Map<String, ErrorMessages> =
+    mapOf("en" to ErrorMessages(), "es" to SpanishErrorMessages())
+
+private val LANGUAGE_TAG = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 
 // One shared instance: `Json` compares by identity, so this keeps two default configurations equal.
 private val DEFAULT_JSON: Json =
@@ -152,3 +191,16 @@ private val DEFAULT_JSON: Json =
     }
 
 private fun defaultJson(): Json = DEFAULT_JSON
+
+/** A copy of [languages] with the tags in lower case; a tag that is not valid, or repeated, is an error. */
+private fun normalizeLanguages(languages: Map<String, ErrorMessages>): Map<String, ErrorMessages> {
+    val result = LinkedHashMap<String, ErrorMessages>()
+    for ((tag, messages) in languages) {
+        val normalized = tag.lowercase()
+        require(normalized.length <= MAX_LANGUAGE_TAG_LENGTH && LANGUAGE_TAG.matches(normalized)) {
+            "'$tag' is not a valid language tag: use letters, digits and hyphens, such as 'en' or 'pt-br'"
+        }
+        require(result.put(normalized, messages) == null) { "the language '$normalized' is declared more than once" }
+    }
+    return result
+}

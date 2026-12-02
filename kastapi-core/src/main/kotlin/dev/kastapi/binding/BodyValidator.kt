@@ -1,9 +1,9 @@
 package dev.kastapi.binding
 
+import dev.kastapi.ErrorMessages
 import dev.kastapi.errors.ErrorCode
 import dev.kastapi.errors.ErrorDetail
 import dev.kastapi.errors.ErrorLocation
-import dev.kastapi.errors.Messages
 import dev.kastapi.validation.RuleSet
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -27,12 +27,13 @@ internal fun validateBody(
     skip: Set<String>,
     ignoreUnknownKeys: Boolean,
     rules: RuleSet,
+    messages: ErrorMessages,
 ): List<ErrorDetail> {
-    val validator = BodyValidator(ignoreUnknownKeys, rules)
+    val validator = BodyValidator(ignoreUnknownKeys, rules, messages)
     if (body is JsonObject) {
         validator.checkClass(descriptor, body, prefix = "", skip = skip)
     } else {
-        validator.typeError("", body, Messages.EXPECTED_OBJECT)
+        validator.typeError("", body, messages.expectedObject)
     }
     return validator.errors
 }
@@ -40,6 +41,7 @@ internal fun validateBody(
 private class BodyValidator(
     private val ignoreUnknownKeys: Boolean,
     private val rules: RuleSet,
+    private val messages: ErrorMessages,
 ) {
     val errors = mutableListOf<ErrorDetail>()
 
@@ -62,7 +64,7 @@ private class BodyValidator(
                 // Annotations are only evaluated on values that passed structural validation.
                 if (errors.size == errorsBefore) applyRules(descriptor, index, value, field)
             } else if (!descriptor.isElementOptional(index) && !element.isNullable) {
-                add(field, ErrorCode.REQUIRED, Messages.REQUIRED)
+                add(field, ErrorCode.REQUIRED, messages.required)
             }
         }
         if (!ignoreUnknownKeys) checkUnknownKeys(descriptor, obj, prefix)
@@ -84,7 +86,7 @@ private class BodyValidator(
     ) {
         if (value is JsonNull) return
         for (rule in rules.rulesOf(descriptor, index)) {
-            val violation = rule.check(value) ?: continue
+            val violation = rule.check(value, messages) ?: continue
             add(field, violation.code, violation.message, value as? JsonPrimitive)
         }
     }
@@ -96,7 +98,7 @@ private class BodyValidator(
     ) {
         val known = (0 until descriptor.elementsCount).mapTo(HashSet()) { descriptor.getElementName(it) }
         for (key in obj.keys) {
-            if (key !in known) add(join(prefix, key), ErrorCode.UNKNOWN_FIELD, Messages.UNKNOWN_FIELD)
+            if (key !in known) add(join(prefix, key), ErrorCode.UNKNOWN_FIELD, messages.unknownField)
         }
     }
 
@@ -106,7 +108,7 @@ private class BodyValidator(
         field: String,
     ) {
         if (element is JsonNull) {
-            if (!descriptor.isNullable) add(field, ErrorCode.TYPE, Messages.NOT_NULL)
+            if (!descriptor.isNullable) add(field, ErrorCode.TYPE, messages.notNull)
             return
         }
         if (descriptor.isInline) {
@@ -131,7 +133,7 @@ private class BodyValidator(
         element: JsonElement,
         field: String,
     ) {
-        if (!isValidPrimitive(kind, element)) typeError(field, element, expectedPrimitive(kind))
+        if (!isValidPrimitive(kind, element)) typeError(field, element, expectedPrimitive(kind, messages))
     }
 
     private fun checkEnum(
@@ -141,7 +143,7 @@ private class BodyValidator(
     ) {
         val names = (0 until descriptor.elementsCount).map { descriptor.getElementName(it) }
         val valid = element is JsonPrimitive && element.isString && element.content in names
-        if (!valid) typeError(field, element, Messages.expectedOneOf(names))
+        if (!valid) typeError(field, element, messages.expectedOneOf(names))
     }
 
     private fun checkObject(
@@ -152,7 +154,7 @@ private class BodyValidator(
         if (element is JsonObject) {
             checkClass(descriptor, element, field, skip = emptySet())
         } else {
-            typeError(field, element, Messages.EXPECTED_OBJECT)
+            typeError(field, element, messages.expectedObject)
         }
     }
 
@@ -162,7 +164,7 @@ private class BodyValidator(
         field: String,
     ) {
         if (element !is JsonArray) {
-            typeError(field, element, Messages.EXPECTED_ARRAY)
+            typeError(field, element, messages.expectedArray)
             return
         }
         val itemDescriptor = descriptor.getElementDescriptor(0)
@@ -175,7 +177,7 @@ private class BodyValidator(
         field: String,
     ) {
         if (element !is JsonObject) {
-            typeError(field, element, Messages.EXPECTED_OBJECT)
+            typeError(field, element, messages.expectedObject)
             return
         }
         val valueDescriptor = descriptor.getElementDescriptor(1)
@@ -216,10 +218,13 @@ private fun isValidPrimitive(
     }
 }
 
-private fun expectedPrimitive(kind: PrimitiveKind): String =
+private fun expectedPrimitive(
+    kind: PrimitiveKind,
+    messages: ErrorMessages,
+): String =
     when (kind) {
-        PrimitiveKind.STRING, PrimitiveKind.CHAR -> Messages.EXPECTED_TEXT
-        PrimitiveKind.BOOLEAN -> Messages.EXPECTED_BOOLEAN
-        PrimitiveKind.BYTE, PrimitiveKind.SHORT, PrimitiveKind.INT, PrimitiveKind.LONG -> Messages.EXPECTED_INTEGER
-        PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> Messages.EXPECTED_DECIMAL
+        PrimitiveKind.STRING, PrimitiveKind.CHAR -> messages.expectedText
+        PrimitiveKind.BOOLEAN -> messages.expectedBoolean
+        PrimitiveKind.BYTE, PrimitiveKind.SHORT, PrimitiveKind.INT, PrimitiveKind.LONG -> messages.expectedInteger
+        PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> messages.expectedDecimal
     }

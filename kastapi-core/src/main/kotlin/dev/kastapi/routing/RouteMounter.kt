@@ -4,6 +4,8 @@ import dev.kastapi.KastApiConfig
 import dev.kastapi.KastCall
 import dev.kastapi.binding.BindingResult
 import dev.kastapi.binding.bind
+import dev.kastapi.errors.announce
+import dev.kastapi.errors.languageFor
 import dev.kastapi.errors.malformedJsonError
 import dev.kastapi.errors.payloadTooLargeError
 import dev.kastapi.errors.respondError
@@ -48,25 +50,28 @@ private suspend fun RoutingCall.serve(
     definition: RouteDefinition,
     config: KastApiConfig,
 ) {
-    when (val bound = definition.plan.bind(this, config.json, config.maxBodyBytes)) {
+    val language = languageFor(config.catalog)
+    val messages = language.messages
+    val announced = config.catalog.announce(language)
+    when (val bound = definition.plan.bind(this, config.json, config.maxBodyBytes, messages)) {
         is BindingResult.Failure -> {
-            respondError(validationError(bound.errors), config.json)
+            respondError(validationError(messages, bound.errors), config.json, announced)
         }
 
         BindingResult.MalformedJson -> {
-            respondError(malformedJsonError(), config.json)
+            respondError(malformedJsonError(messages), config.json, announced)
         }
 
         BindingResult.PayloadTooLarge -> {
-            respondError(payloadTooLargeError(config.maxBodyBytes), config.json)
+            respondError(payloadTooLargeError(messages, config.maxBodyBytes), config.json, announced)
         }
 
         is BindingResult.UnsupportedMediaType -> {
-            respondError(unsupportedMediaTypeError(bound.message), config.json)
+            respondError(unsupportedMediaTypeError(bound.message), config.json, announced)
         }
 
         is BindingResult.Success -> {
-            val result = definition.handler(KastCall(this), bound.input)
+            val result = definition.handler(KastCall(this, language.tag), bound.input)
             respondResult(definition, result, config)
         }
     }

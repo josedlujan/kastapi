@@ -72,7 +72,7 @@ KastApiConfig {
 Compatibility:
 
 - The new members are additions to the public API. `apiDump` will show them.
-- Without `Accept-Language` the responses are byte-for-byte the same as now, and `Content-Language` is not added when there is a single language. The test suite that asserts the English texts must pass unchanged.
+- Without `Accept-Language` the **body** of every response is the same as before, and the test suite that asserts the English texts passes unchanged. The **headers** are not: because the default configuration has two languages, error responses now carry `Content-Language: en` and `Vary: Accept-Language`. An application that does not want them configures a single language. This was found while implementing; the first draft of this ADR said the responses would be identical.
 - `KastApiConfig` gains two properties; its builder, `equals`, `hashCode` and `toString` are extended, as they were for the `@Pattern` limits. The deprecated constructor keeps its signature.
 
 ## Consequences

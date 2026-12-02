@@ -29,7 +29,7 @@ Ordered from most to least important.
 | An own `StatusPages` must be installed before `installKastApi` | Installing it afterwards throws `DuplicatePluginException` | It is documented |
 | `sealed`, polymorphic and contextual types are documented as `{}` | Open schema in OpenAPI | Support for `oneOf` and discriminators |
 | Default values, `Set` and `Map` keys do not have full support in the schema | Minor details of the document | Extend the schema generator |
-| Error messages are in English only | No internationalization | Planned for 0.3 |
+| Only the error messages are localized | The OpenAPI document, the startup problems and the log are in English, and so is the message of an `HttpError` unless the handler chooses it with `KastCall.language` | Not planned: they are for developers, or written by the application |
 | JSON nesting is limited by kotlinx.serialization (400 levels in 1.12), not by KastAPI | Deeper bodies get `400 malformed_json`, never a server error (covered by tests). The limit depends on the kotlinx.serialization version the application uses | A configurable limit of its own, and a more specific error |
 | Requires Kotlin 2.3 or newer | A project on Kotlin 2.2 cannot compile against 0.x: the kotlinx.serialization and Kotlin standard library versions it uses are built with Kotlin 2.4 (checked with kotlinx.serialization 1.12; a CI job keeps checking Kotlin 2.3) | Support older Kotlin by depending on older kotlinx.serialization and Ktor, with a test matrix (only if there is demand) |
 | Classes shared between modules are public with `@InternalKastApi` | They are public in the bytecode, although they are not part of the stable API (`apiCheck` excludes them) | Review before 1.0 |
@@ -45,7 +45,7 @@ Ordered from most to least important.
 
 ### For 0.3
 
-Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies and internationalization of the messages. Typed headers and cookies and the errors declared per route are already on `main`. The `KastApiConfig` constructor with named arguments, deprecated in 0.2, becomes an error in 0.3 and is removed after that (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
+Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies. Typed headers and cookies, the errors declared per route and localized error messages are already on `main`. The `KastApiConfig` constructor with named arguments, deprecated in 0.2, becomes an error in 0.3 and is removed after that (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
 
 ### For 1.0
 

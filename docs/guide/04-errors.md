@@ -102,9 +102,51 @@ Every `get` route also answers `HEAD`: same validation, status and headers (incl
 
 The `Allow` header only covers KastAPI routes. A `405` produced by a route declared with plain Ktor does not carry it.
 
-## Messages
+## Messages in other languages
 
-Messages are in English in v0.1. They are kept in a single file to make internationalization easier later.
+The `message` of an error and the `message` of each detail follow the `Accept-Language` header of the request. English and Spanish come built in:
+
+```bash
+curl -X POST localhost:8080/users -H 'Content-Type: application/json' -H 'Accept-Language: es' -d '{"email":"x","age":5}'
+```
+
+```json
+{
+  "status": 422,
+  "error": "validation_error",
+  "message": "La solicitud tiene 2 errores de validación",
+  "details": [
+    { "location": "body", "field": "email", "code": "email", "message": "debe ser una dirección de correo electrónico válida", "value": "x" },
+    { "location": "body", "field": "age", "code": "min", "message": "debe ser mayor o igual que 18", "value": 5 }
+  ]
+}
+```
+
+- `error`, `code`, `field` and `location` are never translated, because clients rely on them. Use them if your front-end shows its own texts.
+- Without the header, or with a language that is not available, the answer is in `defaultLanguage` (English). `es-MX` matches `es`, and the quality values (`es;q=0.9,en;q=0.5`) are respected.
+- The error responses say which language they use (`Content-Language`) and that it depends on the request (`Vary: Accept-Language`), so that a cache does not mix languages. They are only added when more than one language is configured.
+- Not translated: the message of an `HttpError` (it is yours), the OpenAPI document, the startup problems and the log.
+
+To add a language, or to change some texts, extend `ErrorMessages`. Every text has an English default, so you only override the ones you change:
+
+```kotlin
+class Portuguese : ErrorMessages() {
+    override val required: String get() = "é obrigatório"
+    override fun min(value: Long): String = "deve ser maior ou igual a $value"
+}
+
+kastApi(config = KastApiConfig {
+    languages = mapOf("en" to ErrorMessages(), "pt" to Portuguese())
+}) { /* ... */ }
+```
+
+With a single language in the map, the same class changes the texts of the API without any negotiation. A handler can write its own `HttpError` in the language of the request with `language`:
+
+```kotlin
+get<UserPath, User>("/users/{id}") { path ->
+    users[path.id] ?: throw HttpError(404, if (language == "es") "El usuario no existe" else "The user does not exist")
+}
+```
 
 ## Next step
 
