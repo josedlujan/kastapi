@@ -215,7 +215,8 @@ Single format (`application/json`):
 - The 404, the 405, `HttpError` and the 500 are resolved by `StatusPages`, which `installKastApi` installs (`errors/ErrorPages.kt`). The 400, 413 and 422 from binding and validation are answered inside the route itself.
 - If the application already installed its own `StatusPages`, KastAPI does not install its own and respects its handlers. The application's `StatusPages` must be installed **before** `installKastApi`.
 - `kastapi-core` does not ship a logging implementation (SLF4J): the application must provide one, for example Logback, to see the 500 log entry.
-- All texts (English in 0.1) live in a single file: `errors/Messages.kt`.
+- The texts that reach a client live in the public `ErrorMessages` (English) and `SpanishErrorMessages`; the ones for the developer (startup problems and the log) are in the internal `errors/Messages.kt`. A guard test keeps every other file from repeating them, and keeps Spanish out of everything but `SpanishErrorMessages.kt`.
+- The language of a request is chosen once, where the request enters (`errors/LanguageCatalog.kt`): the `Accept-Language` header is read up to 1024 characters and 32 ranges, in a linear pass, and the binder, the body validator and the rules receive that language's `ErrorMessages`, so the text is built when the error happens and the compiled rules hold none (ADR-0007). The `Content-Language` and `Vary` headers are added only when there is more than one language.
 
 ---
 

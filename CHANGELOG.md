@@ -7,11 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Localized error messages. The `message` of an error and of each detail follows the `Accept-Language` header among `KastApiConfig.languages` (English and Spanish by default, `defaultLanguage` `en`). The public `ErrorMessages` class has one text per message, with the English default, so a language overrides only what it translates; `SpanishErrorMessages` is built in. `error`, `code`, `field` and `location` are never translated, and neither are the `HttpError` message, the OpenAPI document, the startup problems or the log. `KastCall.language` tells a handler which language was chosen. See ADR-0007.
 - `@Header` and `@Cookie` (package `dev.kastapi.input`, in `kastapi-annotations`) read a property of the route input from a request header or cookie, converted and validated like a query parameter: `@Header("X-Request-Id") val requestId: String`. A missing or invalid value is a `422` with `location` `header` or `cookie`, and the error never includes the received value, so a secret such as `Authorization` is not echoed. They are parameters `in: header` and `in: cookie` in the OpenAPI document, except `Accept`, `Content-Type` and `Authorization`, which the specification says must be ignored (they are read but not written). Misuse fails at startup, naming the route and the property. See ADR-0006.
 - `get`, `post`, `put`, `patch` and `delete` accept `errors`, a map from status code to description, to document in OpenAPI the errors that a handler sends with `HttpError`: `errors = mapOf(404 to "The user does not exist")`. Each one is written in the operation with its description and the error schema. A status outside 400 to 599, or one that KastAPI already documents for the route, fails at startup with `KastApiConfigurationException`, even with `validateOnStartup = false`. See ADR-0005. Code compiled against 0.1 and 0.2 keeps linking.
 
 - A `Release` workflow that runs when a `v*` tag is pushed. It checks that the tag matches the version and the `CHANGELOG`, that the commit is on `main`, runs the CI checks and creates a draft GitHub Release. It uses no secrets and does not publish to Maven Central.
 - A guide on logging and request tracing (`docs/guide/07-logging.md`): what KastAPI logs and with which logger, how to silence it, and how to log every request and follow it with an id using Ktor's `CallLogging` and `CallId` plugins.
+
+### Changed
+
+- **Behavior change.** Because the default configuration has two languages, every error response that KastAPI writes (`400`, `404`, `405`, `413`, `415`, `422` and `500`) now carries `Content-Language: en` and `Vary: Accept-Language`, even when the request has no `Accept-Language`. The body is the same as before. A response for an `HttpError` does not carry them. To keep the old headers, configure one language: `languages = mapOf("en" to ErrorMessages())`.
 
 ## [0.2.1] - 2026-11-26
 ### Changed

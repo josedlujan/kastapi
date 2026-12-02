@@ -89,6 +89,8 @@ val config = KastApiConfig {
 | `maxBodyBytes` | `Long` | `1_048_576` | Maximum body size in bytes; must be positive. If exceeded, responds 413 (§8) |
 | `maxPatternInputLength` | `Int` | `10_000` | Longest text, in characters, that a `@Pattern` is matched against; a longer one is a `pattern` error. Must be positive |
 | `patternTimeoutMillis` | `Long` | `100` | Longest a single `@Pattern` match may take; if exceeded, matching stops and the value is a `pattern` error. Must be positive |
+| `languages` | `Map<String, ErrorMessages>` | English (`en`) and Spanish (`es`) | The languages of the error messages by language tag (§8). Must not be empty |
+| `defaultLanguage` | `String` | `"en"` | The language used when the request does not ask for one that is available; must be one of `languages` |
 
 ## 3. Declaring routes
 
@@ -204,8 +206,10 @@ Single format for errors (`application/json`):
 | `throw HttpError(status, message)` from a handler | the given one | `http_error` | — |
 
 - A `405` carries an `Allow` header with the methods that KastAPI routes accept for that path, in a fixed order (`GET, HEAD, POST, PUT, PATCH, DELETE`; `HEAD` whenever there is a `GET`). For routes that the application declares with plain Ktor the header is left out, because KastAPI does not know their methods. A wrong method on a path with parameters (`PUT /users/5` when only `GET /users/{id}` exists) is a `405`, not a `404`.
-- `location`: `path`, `query` or `body`. `field` uses dot and index notation: `items[2].name`.
-- Messages are in English by default in v0.1 (internationalization is left for later; all texts live in a single file).
+- `location`: `path`, `query`, `header`, `cookie` or `body`. `field` uses dot and index notation: `items[2].name`.
+- The `message` of an error, and of each detail, follows the `Accept-Language` header of the request among `KastApiConfig.languages` (English and Spanish by default; `en` when the header is missing or asks for a language that is not available). The matching uses the quality values, and `es-MX` falls back to `es`. `error`, `code`, `field` and `location` are never translated. The `message` of an `HttpError` is the one the application writes; `KastCall.language` tells the handler which language was chosen.
+- When more than one language is configured, the error responses that KastAPI writes carry `Content-Language` and `Vary: Accept-Language`.
+- To add or change a language, extend the public `ErrorMessages` class, override the texts that change (each has an English default) and register it under its tag. See the errors guide.
 - `HttpError` is a public exception: `public class HttpError(public val status: Int, message: String) : RuntimeException(message)`.
 
 ## 9. Test utilities (`kastapi-test`)
