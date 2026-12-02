@@ -1,5 +1,6 @@
 package dev.kastapi
 
+import dev.kastapi.ErrorMessages
 import dev.kastapi.errors.Messages
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -204,22 +205,31 @@ class ErrorHandlingTest {
     }
 
     @Test
-    fun `error texts are centralized in Messages`() {
-        val sources = mainSources().filterNot { it.invariantSeparatorsPath.endsWith("errors/Messages.kt") }
+    fun `error texts are centralized in the message files`() {
+        // `Messages` has the texts for the developer, `ErrorMessages` the English ones for the client and
+        // `SpanishErrorMessages` the Spanish ones. No other file may repeat or write them.
+        val textFiles = setOf("errors/Messages.kt", "ErrorMessages.kt", "SpanishErrorMessages.kt")
+        val sources = mainSources()
+        val others = sources.filterNot { file -> textFiles.any { file.invariantSeparatorsPath.endsWith("/$it") } }
         val constants = messageConstants()
         val accented = Regex("\"[^\"\\n]*[áéíóúñÁÉÍÓÚÑ¿¡][^\"\\n]*\"")
 
-        assertTrue(sources.isNotEmpty(), "no main sources were found")
-        assertTrue(constants.isNotEmpty(), "no constants were found in Messages")
-        for (file in sources) {
+        assertTrue(others.isNotEmpty(), "no main sources were found")
+        // The reflection must have found the texts of both sources, or the loop below would check nothing.
+        assertTrue(Messages.RESERVED_ROUTE in constants, "the texts of Messages were not found")
+        assertTrue(ErrorMessages().required in constants, "the texts of ErrorMessages were not found")
+        for (file in others) {
             val code = codeLines(file)
             for (text in constants) {
-                assertFalse(code.contains("\"$text\""), "${file.name} repeats a Messages text: $text")
+                assertFalse(code.contains("\"$text\""), "${file.name} repeats a message text: $text")
             }
+        }
+        // Spanish is only allowed in its own file.
+        for (file in sources.filterNot { it.name == "SpanishErrorMessages.kt" }) {
             assertContentEquals(
                 emptyList<String>(),
-                accented.findAll(code).map { it.value }.toList(),
-                "${file.name} has accented texts outside Messages",
+                accented.findAll(codeLines(file)).map { it.value }.toList(),
+                "${file.name} has accented texts outside SpanishErrorMessages",
             )
         }
     }
@@ -236,11 +246,22 @@ class ErrorHandlingTest {
                 trimmed.startsWith("*") || trimmed.startsWith("/*") || trimmed.startsWith("//")
             }.joinToString("\n")
 
-    private fun messageConstants(): List<String> =
-        Messages::class.java.declaredFields
-            .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
-            .mapNotNull { field ->
-                field.isAccessible = true
-                field.get(null) as? String
-            }.filter { it.length >= 6 }
+    /** The texts of `Messages` and the English ones of `ErrorMessages` that are long enough to be recognized. */
+    private fun messageConstants(): List<String> {
+        val developer =
+            Messages::class.java.declaredFields
+                .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
+                .mapNotNull { field ->
+                    field.isAccessible = true
+                    field.get(null) as? String
+                }
+        val english = ErrorMessages()
+        val client =
+            ErrorMessages::class.java.declaredMethods
+                .filter {
+                    Modifier.isPublic(it.modifiers) && it.parameterCount == 0 &&
+                        it.returnType == String::class.java
+                }.mapNotNull { it.invoke(english) as? String }
+        return (developer + client).filter { it.length >= 6 }
+    }
 }

@@ -1,5 +1,6 @@
 package dev.kastapi.validation
 
+import dev.kastapi.ErrorMessages
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,7 +10,7 @@ class EmailRuleTest {
     /** Original v0.1 regex (quadratic): serves as the behavioral reference. */
     private val reference = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 
-    private fun accepts(text: String): Boolean = EmailRule.check(JsonPrimitive(text)) == null
+    private fun accepts(text: String): Boolean = EmailRule.check(JsonPrimitive(text), ErrorMessages()) == null
 
     @Test
     fun `accepts and rejects like the reference expression in known cases`() {

@@ -1,3 +1,33 @@
+public class dev/kastapi/ErrorMessages {
+	public fun <init> ()V
+	public fun contentTypeNotJson (Ljava/lang/String;)Ljava/lang/String;
+	public fun contentTypeNotUtf8 (Ljava/lang/String;)Ljava/lang/String;
+	public fun expectedOneOf (Ljava/util/Collection;)Ljava/lang/String;
+	public fun getEmail ()Ljava/lang/String;
+	public fun getExpectedArray ()Ljava/lang/String;
+	public fun getExpectedBoolean ()Ljava/lang/String;
+	public fun getExpectedDecimal ()Ljava/lang/String;
+	public fun getExpectedInteger ()Ljava/lang/String;
+	public fun getExpectedObject ()Ljava/lang/String;
+	public fun getExpectedText ()Ljava/lang/String;
+	public fun getInternalError ()Ljava/lang/String;
+	public fun getInvalidBody ()Ljava/lang/String;
+	public fun getMalformedJson ()Ljava/lang/String;
+	public fun getNotBlank ()Ljava/lang/String;
+	public fun getNotNull ()Ljava/lang/String;
+	public fun getPattern ()Ljava/lang/String;
+	public fun getRequired ()Ljava/lang/String;
+	public fun getUnknownField ()Ljava/lang/String;
+	public fun listLength (II)Ljava/lang/String;
+	public fun max (J)Ljava/lang/String;
+	public fun methodNotAllowed (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun min (J)Ljava/lang/String;
+	public fun notFound (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun payloadTooLarge (J)Ljava/lang/String;
+	public fun textLength (II)Ljava/lang/String;
+	public fun validationSummary (I)Ljava/lang/String;
+}
+
 public final class dev/kastapi/HttpError : java/lang/RuntimeException {
 	public fun <init> (ILjava/lang/String;)V
 	public final fun getStatus ()I
@@ -17,8 +47,10 @@ public final class dev/kastapi/KastApiConfig {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/Json;ZJ)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/Json;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefaultLanguage ()Ljava/lang/String;
 	public final fun getDocsPath ()Ljava/lang/String;
 	public final fun getJson ()Lkotlinx/serialization/json/Json;
+	public final fun getLanguages ()Ljava/util/Map;
 	public final fun getMaxBodyBytes ()J
 	public final fun getMaxPatternInputLength ()I
 	public final fun getOpenApiPath ()Ljava/lang/String;
@@ -29,15 +61,19 @@ public final class dev/kastapi/KastApiConfig {
 }
 
 public final class dev/kastapi/KastApiConfig$Builder {
+	public final fun getDefaultLanguage ()Ljava/lang/String;
 	public final fun getDocsPath ()Ljava/lang/String;
 	public final fun getJson ()Lkotlinx/serialization/json/Json;
+	public final fun getLanguages ()Ljava/util/Map;
 	public final fun getMaxBodyBytes ()J
 	public final fun getMaxPatternInputLength ()I
 	public final fun getOpenApiPath ()Ljava/lang/String;
 	public final fun getPatternTimeoutMillis ()J
 	public final fun getValidateOnStartup ()Z
+	public final fun setDefaultLanguage (Ljava/lang/String;)V
 	public final fun setDocsPath (Ljava/lang/String;)V
 	public final fun setJson (Lkotlinx/serialization/json/Json;)V
+	public final fun setLanguages (Ljava/util/Map;)V
 	public final fun setMaxBodyBytes (J)V
 	public final fun setMaxPatternInputLength (I)V
 	public final fun setOpenApiPath (Ljava/lang/String;)V
@@ -62,11 +98,42 @@ public final class dev/kastapi/KastApiKt {
 
 public final class dev/kastapi/KastCall {
 	public final fun getCall ()Lio/ktor/server/application/ApplicationCall;
+	public final fun getLanguage ()Ljava/lang/String;
 	public final fun header (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class dev/kastapi/NoInput {
 	public static final field INSTANCE Ldev/kastapi/NoInput;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public class dev/kastapi/SpanishErrorMessages : dev/kastapi/ErrorMessages {
+	public fun <init> ()V
+	public fun contentTypeNotJson (Ljava/lang/String;)Ljava/lang/String;
+	public fun contentTypeNotUtf8 (Ljava/lang/String;)Ljava/lang/String;
+	public fun expectedOneOf (Ljava/util/Collection;)Ljava/lang/String;
+	public fun getEmail ()Ljava/lang/String;
+	public fun getExpectedArray ()Ljava/lang/String;
+	public fun getExpectedBoolean ()Ljava/lang/String;
+	public fun getExpectedDecimal ()Ljava/lang/String;
+	public fun getExpectedInteger ()Ljava/lang/String;
+	public fun getExpectedObject ()Ljava/lang/String;
+	public fun getExpectedText ()Ljava/lang/String;
+	public fun getInternalError ()Ljava/lang/String;
+	public fun getInvalidBody ()Ljava/lang/String;
+	public fun getMalformedJson ()Ljava/lang/String;
+	public fun getNotBlank ()Ljava/lang/String;
+	public fun getNotNull ()Ljava/lang/String;
+	public fun getPattern ()Ljava/lang/String;
+	public fun getRequired ()Ljava/lang/String;
+	public fun getUnknownField ()Ljava/lang/String;
+	public fun listLength (II)Ljava/lang/String;
+	public fun max (J)Ljava/lang/String;
+	public fun methodNotAllowed (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun min (J)Ljava/lang/String;
+	public fun notFound (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun payloadTooLarge (J)Ljava/lang/String;
+	public fun textLength (II)Ljava/lang/String;
+	public fun validationSummary (I)Ljava/lang/String;
 }
 

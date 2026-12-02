@@ -1,5 +1,6 @@
 package dev.kastapi.validation
 
+import dev.kastapi.ErrorMessages
 import dev.kastapi.errors.ErrorCode
 import dev.kastapi.errors.Messages
 import dev.kastapi.startup.Problem
@@ -27,24 +28,34 @@ internal class Violation(
  * incompatible types are detected by startup validation.
  */
 internal sealed interface Rule {
-    fun check(value: JsonElement): Violation?
+    /** [messages] are the ones of the request's language: the text of a violation is built when it happens. */
+    fun check(
+        value: JsonElement,
+        messages: ErrorMessages,
+    ): Violation?
 }
 
 internal class MinRule(
     private val min: Long,
 ) : Rule {
-    override fun check(value: JsonElement): Violation? {
+    override fun check(
+        value: JsonElement,
+        messages: ErrorMessages,
+    ): Violation? {
         val comparison = compareToBound(value, min) ?: return null
-        return if (comparison < 0) Violation(ErrorCode.MIN, Messages.min(min)) else null
+        return if (comparison < 0) Violation(ErrorCode.MIN, messages.min(min)) else null
     }
 }
 
 internal class MaxRule(
     private val max: Long,
 ) : Rule {
-    override fun check(value: JsonElement): Violation? {
+    override fun check(
+        value: JsonElement,
+        messages: ErrorMessages,
+    ): Violation? {
         val comparison = compareToBound(value, max) ?: return null
-        return if (comparison > 0) Violation(ErrorCode.MAX, Messages.max(max)) else null
+        return if (comparison > 0) Violation(ErrorCode.MAX, messages.max(max)) else null
     }
 }
 
@@ -52,24 +63,34 @@ internal class LengthRule(
     private val min: Int,
     private val max: Int,
 ) : Rule {
-    override fun check(value: JsonElement): Violation? {
-        val (size, unit) = measure(value) ?: return null
-        val outOfRange = size < min || size > max
-        return if (outOfRange) Violation(ErrorCode.LENGTH, Messages.length(min, max, unit)) else null
+    override fun check(
+        value: JsonElement,
+        messages: ErrorMessages,
+    ): Violation? {
+        val (size, isList) = measure(value) ?: return null
+        if (size >= min && size <= max) return null
+        val message = if (isList) messages.listLength(min, max) else messages.textLength(min, max)
+        return Violation(ErrorCode.LENGTH, message)
     }
 }
 
 internal object NotBlankRule : Rule {
-    override fun check(value: JsonElement): Violation? {
+    override fun check(
+        value: JsonElement,
+        messages: ErrorMessages,
+    ): Violation? {
         val text = value.stringOrNull() ?: return null
-        return if (text.isBlank()) Violation(ErrorCode.NOT_BLANK, Messages.NOT_BLANK) else null
+        return if (text.isBlank()) Violation(ErrorCode.NOT_BLANK, messages.notBlank) else null
     }
 }
 
 internal object EmailRule : Rule {
-    override fun check(value: JsonElement): Violation? {
+    override fun check(
+        value: JsonElement,
+        messages: ErrorMessages,
+    ): Violation? {
         val text = value.stringOrNull() ?: return null
-        return if (isEmail(text)) null else Violation(ErrorCode.EMAIL, Messages.EMAIL)
+        return if (isEmail(text)) null else Violation(ErrorCode.EMAIL, messages.email)
     }
 
     /**
@@ -104,20 +125,23 @@ internal class PatternRule(
     private val limits: PatternLimits,
     private val property: String,
 ) : Rule {
-    override fun check(value: JsonElement): Violation? {
+    override fun check(
+        value: JsonElement,
+        messages: ErrorMessages,
+    ): Violation? {
         val text = value.stringOrNull() ?: return null
-        if (text.length > limits.maxLength) return violation()
+        if (text.length > limits.maxLength) return violation(messages)
         val deadline = System.nanoTime() + limits.timeoutMillis * NANOS_PER_MILLI
         return try {
-            if (regex.matches(DeadlineSequence(text, deadline))) null else violation()
+            if (regex.matches(DeadlineSequence(text, deadline))) null else violation(messages)
         } catch (_: MatchTimeout) {
             // Never log the value: it comes from the client.
             logger.warn(Messages.patternTimeout(property, limits.timeoutMillis))
-            violation()
+            violation(messages)
         }
     }
 
-    private fun violation() = Violation(ErrorCode.PATTERN, Messages.PATTERN)
+    private fun violation(messages: ErrorMessages) = Violation(ErrorCode.PATTERN, messages.pattern)
 }
 
 private val logger = KtorSimpleLogger("dev.kastapi.validation.Pattern")
@@ -262,10 +286,10 @@ private fun compareToBound(
     return text.toLongOrNull()?.compareTo(bound) ?: text.toDoubleOrNull()?.compareTo(bound.toDouble())
 }
 
-/** Size and unit of a text (in Unicode characters) or of a list; `null` for other values. */
-private fun measure(value: JsonElement): Pair<Int, String>? =
+/** Size of a text (in Unicode characters) or of a list, and whether it is a list; `null` for other values. */
+private fun measure(value: JsonElement): Pair<Int, Boolean>? =
     if (value is JsonArray) {
-        value.size to Messages.UNIT_ITEMS
+        value.size to true
     } else {
-        value.stringOrNull()?.let { it.codePointCount(0, it.length) to Messages.UNIT_CHARACTERS }
+        value.stringOrNull()?.let { it.codePointCount(0, it.length) to false }
     }

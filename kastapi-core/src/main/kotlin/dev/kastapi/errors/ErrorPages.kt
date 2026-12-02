@@ -31,6 +31,7 @@ import kotlinx.serialization.json.Json
 internal fun Application.installErrorPages(
     json: Json,
     routes: List<RouteDefinition>,
+    languages: LanguageCatalog,
 ) {
     if (pluginOrNull(StatusPages) != null) return
 
@@ -39,19 +40,21 @@ internal fun Application.installErrorPages(
             call.respondError(httpError(cause.status, cause.message.orEmpty()), json)
         }
         exception<Throwable> { call, cause ->
-            call.handleUnexpected(cause, json)
+            call.handleUnexpected(cause, json, languages)
         }
         status(HttpStatusCode.NotFound) { call, _ ->
             // Ktor answers 404 instead of 405 when a path with parameters exists but not for this method.
             val registered = allowedMethods(routes, call.request.path())
             if (isMethodMismatch(registered, call.request.httpMethod)) {
-                call.respondMethodNotAllowed(registered, json)
+                call.respondMethodNotAllowed(registered, json, languages)
             } else {
-                call.respondError(notFoundError(call.request.httpMethod.value, call.request.path()), json)
+                val language = call.languageFor(languages)
+                val error = notFoundError(language.messages, call.request.httpMethod.value, call.request.path())
+                call.respondError(error, json, languages.announce(language))
             }
         }
         status(HttpStatusCode.MethodNotAllowed) { call, _ ->
-            call.respondMethodNotAllowed(allowedMethods(routes, call.request.path()), json)
+            call.respondMethodNotAllowed(allowedMethods(routes, call.request.path()), json, languages)
         }
     }
 }
@@ -63,16 +66,39 @@ internal fun Application.installErrorPages(
 private suspend fun ApplicationCall.respondMethodNotAllowed(
     registered: List<HttpMethod>,
     json: Json,
+    languages: LanguageCatalog,
 ) {
     allowHeader(registered)?.let { response.headers.append(HttpHeaders.Allow, it) }
-    respondError(methodNotAllowedError(request.httpMethod.value, request.path()), json)
+    val language = languageFor(languages)
+    respondError(
+        methodNotAllowedError(language.messages, request.httpMethod.value, request.path()),
+        json,
+        languages.announce(language),
+    )
 }
 
-/** Responds with [error] as JSON and the status it indicates. */
+/** The language of this request, chosen with its `Accept-Language` header. */
+internal fun ApplicationCall.languageFor(languages: LanguageCatalog): RequestLanguage =
+    languages.resolve(request.headers[HttpHeaders.AcceptLanguage])
+
+/** The tag to announce in `Content-Language` for [language], or `null` when there is only one language. */
+internal fun LanguageCatalog.announce(language: RequestLanguage): String? = if (negotiates) language.tag else null
+
+/**
+ * Responds with [error] as JSON and the status it indicates.
+ *
+ * If [language] is not `null`, the texts of the error are in that language: the response says so with
+ * `Content-Language` and says that it varies with `Accept-Language`, so that a cache does not mix languages.
+ */
 internal suspend fun ApplicationCall.respondError(
     error: ErrorResponse,
     json: Json,
+    language: String? = null,
 ) {
+    if (language != null) {
+        response.headers.append(HttpHeaders.ContentLanguage, language)
+        response.headers.append(HttpHeaders.Vary, HttpHeaders.AcceptLanguage)
+    }
     respondText(
         json.encodeToString(ErrorResponse.serializer(), error),
         ContentType.Application.Json,
@@ -83,10 +109,12 @@ internal suspend fun ApplicationCall.respondError(
 private suspend fun ApplicationCall.handleUnexpected(
     cause: Throwable,
     json: Json,
+    languages: LanguageCatalog,
 ) {
     // A cancellation (for example, the client closed the connection) is not a server error.
     if (cause is CancellationException) throw cause
 
     application.log.error(Messages.unhandledException(request.httpMethod.value, request.path()), cause)
-    respondError(internalError(), json)
+    val language = languageFor(languages)
+    respondError(internalError(language.messages), json, languages.announce(language))
 }

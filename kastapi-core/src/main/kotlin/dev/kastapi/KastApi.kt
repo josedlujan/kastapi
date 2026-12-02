@@ -55,7 +55,7 @@ public fun Application.installKastApi(
             reservedPaths(config),
             PatternLimits(config.maxPatternInputLength, config.patternTimeoutMillis),
         )
-    installErrorPages(config.json, routes)
+    installErrorPages(config.json, routes, config.catalog)
     mountRoutes(routes, config)
     mountDocumentation(routes, metadata, config)
 }

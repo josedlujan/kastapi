@@ -1,5 +1,6 @@
 package dev.kastapi.errors
 
+import dev.kastapi.ErrorMessages
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -73,24 +74,26 @@ private const val INTERNAL_SERVER_ERROR = 500
 
 /** Builds the 404 response for a route that does not exist. */
 internal fun notFoundError(
+    messages: ErrorMessages,
     method: String,
     path: String,
 ): ErrorResponse =
     ErrorResponse(
         status = NOT_FOUND,
         error = ErrorKind.NOT_FOUND,
-        message = Messages.notFound(method, path),
+        message = messages.notFound(method, path),
     )
 
 /** Builds the 405 response for a method not allowed on a route that does exist. */
 internal fun methodNotAllowedError(
+    messages: ErrorMessages,
     method: String,
     path: String,
 ): ErrorResponse =
     ErrorResponse(
         status = METHOD_NOT_ALLOWED,
         error = ErrorKind.METHOD_NOT_ALLOWED,
-        message = Messages.methodNotAllowed(method, path),
+        message = messages.methodNotAllowed(method, path),
     )
 
 /** Builds the response for an `HttpError` thrown from a handler. */
@@ -105,36 +108,42 @@ internal fun httpError(
     )
 
 /** Builds the 500 response; it includes no exception data. */
-internal fun internalError(): ErrorResponse =
+internal fun internalError(messages: ErrorMessages): ErrorResponse =
     ErrorResponse(
         status = INTERNAL_SERVER_ERROR,
         error = ErrorKind.INTERNAL_ERROR,
-        message = Messages.INTERNAL_ERROR,
+        message = messages.internalError,
     )
 
 /** Builds the 422 response with all the [details] found. */
-internal fun validationError(details: List<ErrorDetail>): ErrorResponse =
+internal fun validationError(
+    messages: ErrorMessages,
+    details: List<ErrorDetail>,
+): ErrorResponse =
     ErrorResponse(
         status = UNPROCESSABLE_ENTITY,
         error = ErrorKind.VALIDATION,
-        message = Messages.validationSummary(details.size),
+        message = messages.validationSummary(details.size),
         details = details,
     )
 
 /** Builds the 400 response for a body that is not valid JSON. */
-internal fun malformedJsonError(): ErrorResponse =
+internal fun malformedJsonError(messages: ErrorMessages): ErrorResponse =
     ErrorResponse(
         status = BAD_REQUEST,
         error = ErrorKind.MALFORMED_JSON,
-        message = Messages.MALFORMED_JSON,
+        message = messages.malformedJson,
     )
 
 /** Builds the 413 response for a body that exceeds [maxBodyBytes]. */
-internal fun payloadTooLargeError(maxBodyBytes: Long): ErrorResponse =
+internal fun payloadTooLargeError(
+    messages: ErrorMessages,
+    maxBodyBytes: Long,
+): ErrorResponse =
     ErrorResponse(
         status = PAYLOAD_TOO_LARGE,
         error = ErrorKind.PAYLOAD_TOO_LARGE,
-        message = Messages.payloadTooLarge(maxBodyBytes),
+        message = messages.payloadTooLarge(maxBodyBytes),
     )
 
 /** Builds the 415 response for a body whose `Content-Type` is not JSON encoded in UTF-8. */
