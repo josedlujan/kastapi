@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: version 0.2.1.
+Last updated: version 0.3.0.
 
 ## Why 0.x and not 1.0
 
@@ -12,7 +12,7 @@ The number follows [Semantic Versioning](https://semver.org/): a `0.x` version m
 
 ## What is included
 
-Described in the [reference](reference.md). 0.1 brought a typed DSL on top of Ktor, reading path, query and body from a `data class`, validation with annotations, errors in a single format, route checks at startup, OpenAPI 3.1, Swagger UI and the `kastapi-test` module. 0.2 hardened it: `415` for bodies that are not JSON, `Allow` on `405` and automatic `HEAD`, the errors KastAPI sends documented in OpenAPI, a builder for `KastApiConfig`, and length and time limits for `@Pattern`. The detail of each change is in the [CHANGELOG](../CHANGELOG.md).
+Described in the [reference](reference.md). 0.1 brought a typed DSL on top of Ktor, reading path, query and body from a `data class`, validation with annotations, errors in a single format, route checks at startup, OpenAPI 3.1, Swagger UI and the `kastapi-test` module. 0.2 hardened it: `415` for bodies that are not JSON, `Allow` on `405` and automatic `HEAD`, the errors KastAPI sends documented in OpenAPI, a builder for `KastApiConfig`, and length and time limits for `@Pattern`. 0.3 added typed headers and cookies, the errors that a route declares, and error messages in the language of the request. The detail of each change is in the [CHANGELOG](../CHANGELOG.md).
 
 ## Known limitations
 
@@ -42,10 +42,11 @@ Ordered from most to least important.
 - 0.1.0: the MVP, published on Maven Central.
 - 0.2.0: hardening, see above.
 - 0.2.1: the API documentation in the `-javadoc` JARs and checksum verification of the dependencies. No API change.
+- 0.3.0: typed headers and cookies, the errors declared per route, localized error messages, and the `KastApiConfig` constructor with named arguments as a compile error.
 
-### For 0.3
+### For 0.4
 
-Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies. Typed headers and cookies, the errors declared per route and localized error messages are already on `main`. The `KastApiConfig` constructor with named arguments, deprecated in 0.2, becomes an error in 0.3 and is removed after that (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
+Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies. The `KastApiConfig` constructor with named arguments, a compile error since 0.3, is removed (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
 
 ### For 1.0
 

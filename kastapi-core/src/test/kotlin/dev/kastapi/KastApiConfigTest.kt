@@ -63,7 +63,7 @@ class KastApiConfigTest {
     }
 
     @Test
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION_ERROR")
     fun `the deprecated named-argument form still works`() {
         val config = KastApiConfig(docsPath = "/help", maxBodyBytes = 10)
         assertEquals("/help", config.docsPath)
@@ -73,14 +73,14 @@ class KastApiConfigTest {
     }
 
     @Test
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION_ERROR")
     fun `a non-positive limit is rejected by the deprecated form`() {
         assertFailsWith<IllegalArgumentException> { KastApiConfig(maxBodyBytes = 0) }
         assertFailsWith<IllegalArgumentException> { KastApiConfig(maxBodyBytes = -5) }
     }
 
     @Test
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION_ERROR")
     fun `both forms build equal configurations`() {
         val json = Json { ignoreUnknownKeys = true }
         val old = KastApiConfig("/a", "/b", json, false, 7)
@@ -114,5 +114,13 @@ class KastApiConfigTest {
         assertTrue(text.startsWith("KastApiConfig("), text)
         assertTrue("docsPath=/help" in text, text)
         assertTrue("maxBodyBytes=1048576" in text, text)
+    }
+
+    @Test
+    fun `the constructor with named arguments is a compile error and the no-argument one is hidden`() {
+        val named = KastApiConfig::class.java.constructors.single { it.parameterCount == 5 }
+        assertEquals(DeprecationLevel.ERROR, named.getAnnotation(Deprecated::class.java).level)
+        val noArguments = KastApiConfig::class.java.constructors.single { it.parameterCount == 0 }
+        assertEquals(DeprecationLevel.HIDDEN, noArguments.getAnnotation(Deprecated::class.java).level)
     }
 }

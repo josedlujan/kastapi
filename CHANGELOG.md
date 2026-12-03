@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
 ### Added
 
 - Localized error messages. The `message` of an error and of each detail follows the `Accept-Language` header among `KastApiConfig.languages` (English and Spanish by default, `defaultLanguage` `en`). The public `ErrorMessages` class has one text per message, with the English default, so a language overrides only what it translates; `SpanishErrorMessages` is built in. `error`, `code`, `field` and `location` are never translated, and neither are the `HttpError` message, the OpenAPI document, the startup problems or the log. `KastCall.language` tells a handler which language was chosen. See ADR-0007.
@@ -16,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Deprecation.** The `KastApiConfig` constructor with named arguments is now a compile error (it was a warning in 0.2); use `KastApiConfig { docsPath = "/help" }`. It stays in the compiled class, so code built against 0.1 or 0.2 keeps linking, and it will be removed in the next release.
 - **Behavior change.** Because the default configuration has two languages, every error response that KastAPI writes (`400`, `404`, `405`, `413`, `415`, `422` and `500`) now carries `Content-Language: en` and `Vary: Accept-Language`, even when the request has no `Accept-Language`. The body is the same as before. A response for an `HttpError` does not carry them. To keep the old headers, configure one language: `languages = mapOf("en" to ErrorMessages())`.
 
 ## [0.2.1] - 2026-11-26
@@ -120,7 +123,8 @@ First public release (experimental): the API may change before 1.0.
 - Swagger UI is loaded from a CDN: without an internet connection the `/docs` interface is not shown (the `/openapi.json` document is still served).
 - The project was first written in Spanish and then translated to English. Some text may still be untranslated or read awkwardly; reports and fixes are welcome.
 
-[Unreleased]: https://github.com/josedlujan/kastapi/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/josedlujan/kastapi/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/josedlujan/kastapi/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/josedlujan/kastapi/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/josedlujan/kastapi/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/josedlujan/kastapi/compare/v0.1.0...v0.1.1

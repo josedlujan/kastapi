@@ -2,7 +2,7 @@
 
 **Your handler's signature is your contract.** Validation, clear errors and OpenAPI documentation for Kotlin APIs, without writing anything extra. Built on [Ktor](https://ktor.io).
 
-> Status: v0.2.1, experimental. The API may change before 1.0.
+> Status: v0.3.0, experimental. The API may change before 1.0.
 
 > **A note on language.** KastAPI was designed and first written in Spanish, and then translated to English. Most of it has been translated, but some parts may still be in Spanish or read awkwardly. If you find something, please [open an issue](https://github.com/josedlujan/kastapi/issues) or send a pull request. Translation fixes are very welcome and a good way to make a first contribution. [Versión en español](README.es.md).
 
@@ -43,10 +43,10 @@ repositories {
 }
 
 dependencies {
-    implementation("dev.kastapi:kastapi-core:0.2.1")
+    implementation("dev.kastapi:kastapi-core:0.3.0")
     // Optional: see the server logs (KastAPI does not ship an SLF4J implementation).
     runtimeOnly("ch.qos.logback:logback-classic:1.6.8")
-    testImplementation("dev.kastapi:kastapi-test:0.2.1")
+    testImplementation("dev.kastapi:kastapi-test:0.3.0")
     testImplementation(kotlin("test"))
 }
 
@@ -105,9 +105,10 @@ Swagger UI is loaded from a CDN, so it needs an internet connection. The schema 
 ## What you get
 
 - Path, query and body parameters from a `data class`.
+- Typed headers and cookies: `@Header("X-Request-Id")`, `@Cookie("session")`.
 - Declarative validation: `@Min`, `@Max`, `@Length`, `@NotBlank`, `@Email`, `@Pattern`.
-- `422` errors that report every problem at once, in a stable format.
-- OpenAPI 3.1 at `/openapi.json` and Swagger UI at `/docs`.
+- `422` errors that report every problem at once, in a stable format, in English or Spanish (`Accept-Language`).
+- OpenAPI 3.1 at `/openapi.json` and Swagger UI at `/docs`, including the errors that each route can send.
 - Configuration errors detected at startup, not in production.
 - Integration with existing Ktor apps: `installKastApi { }`.
 - Testing with `kastTest` (the `kastapi-test` module).
@@ -129,8 +130,8 @@ types of the handler.
 **It is probably for you if** you come from FastAPI or Android and want a typed backend without learning Spring,
 or if your team keeps validation, error responses and API docs in sync by hand today.
 
-**It is probably not for you if** you need what 0.1 does not have yet (built-in authentication, dependency
-injection, typed headers and cookies, file uploads, WebSockets), if your current Ktor setup already works well, or
+**It is probably not for you if** you need what KastAPI does not have yet (built-in authentication, dependency
+injection, file uploads, WebSockets), if your current Ktor setup already works well, or
 if you need a stable API today: KastAPI is experimental, has one maintainer and may change before 1.0. When you need
 something it lacks, you can drop down to plain Ktor at any point (`installKastApi`, `KastCall.call`).
 
