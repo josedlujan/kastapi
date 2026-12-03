@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.4.21"
-ktor = "3.6.1"
+ktor = "3.6.2"
 kotlinx-serialization = "1.13.0"
 binary-compatibility-validator = "0.18.2"
 ktlint-plugin = "14.2.0"
