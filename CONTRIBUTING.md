@@ -48,13 +48,29 @@ Before 1.0 we still change the API, but we do it in steps so that upgrading is n
 
 `gradle/verification-metadata.xml` holds the SHA-256 of every dependency and plugin that the build downloads. Gradle checks them on every build, so an artifact that changes under the same version fails the build instead of ending up in a release.
 
-When you change a dependency or plugin version, the build fails with `Dependency verification failed` until the new hashes are in the file. Dependabot does not update it, so its pull requests need this step: check out the branch, run
+When a dependency or plugin version changes, the build fails with `Dependency verification failed` until the new hashes are in the file. Dependabot does not update it, so each of its pull requests needs these steps:
 
-```bash
-./gradlew --write-verification-metadata sha256 clean build apiCheck dokkaGeneratePublicationHtml publishToMavenLocal --rerun-tasks --no-build-cache
-```
+1. Check out the branch.
+2. Regenerate the hashes from an empty Gradle home, so that nothing is skipped because it is already cached. An empty home does not have your `~/.gradle/gradle.properties`, so tell Gradle where JDK 21 is:
 
-and commit the file. Review the diff: it should only add entries for the versions you changed. If the file collects entries that nothing uses, delete it and generate it again with an empty Gradle home (`GRADLE_USER_HOME=$(mktemp -d)`), so that nothing is skipped because it is already cached.
+   ```bash
+   GRADLE_USER_HOME="$(mktemp -d)" ./gradlew --write-verification-metadata sha256 \
+     clean build apiCheck dokkaGeneratePublicationHtml publishToMavenLocal --rerun-tasks --no-build-cache \
+     -Porg.gradle.java.installations.paths=/path/to/jdk-21
+   ```
+
+   Keep `clean` first in the list of tasks. Write `GRADLE_USER_HOME=...` in front of the command, as above, and do not `export` it: an exported value stays in the shell, and the next commands (a release upload too) would use an empty home without your credentials.
+3. Review the diff. It adds the new versions, and a bumped group can bring many transitive entries.
+4. Remove the entries of the versions that no longer exist (for the Ktor group, all the ones of the old version). Keep every other old entry: Gradle still reads the POM of a version that conflict resolution does not pick, and the build classpath of the Gradle plugins can use other versions than the application does. When in doubt, keep it.
+5. Check it in strict mode, again from an empty home:
+
+   ```bash
+   GRADLE_USER_HOME="$(mktemp -d)" ./gradlew clean build apiCheck dokkaGeneratePublicationHtml publishToMavenLocal \
+     --dependency-verification strict -Porg.gradle.java.installations.paths=/path/to/jdk-21
+   ```
+6. Commit the file to the pull request branch.
+
+Do not delete the file to generate it again from scratch. It would lose the Bouncy Castle entries (`org.bouncycastle`), which Gradle only resolves when a signing key is configured, as on the maintainer's machine when it publishes: the next signed release would fail with `Dependency verification failed`. When the file is up to date, running the command of step 2 changes nothing.
 
 The projects under `compat/` are separate builds and are not covered.
 
