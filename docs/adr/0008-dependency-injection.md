@@ -1,6 +1,6 @@
 # ADR-0008: Route dependencies resolved with Ktor's dependency injection
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 
 ## Context
@@ -72,11 +72,13 @@ Compatibility:
 - Fifteen inline functions are added (five methods, three arities). Each is one line that delegates to `register`.
 - `kotlin-reflect` should not be needed for lambdas (`provide<T> { }`) and is needed for constructor references (`provide(::Foo)`), because that is how Ktor reads their parameters. The first part is to be checked (see the open questions); the guide will say what the check shows.
 
-## Open questions
+## Resolved questions
 
-- Is a new dependency of `kastapi-core`, `io.ktor:ktor-server-di`, acceptable? Proposed answer: yes. It is from the Ktor family, it adds no transitive dependency and it is how Ktor itself offers dependency injection.
-- Are three dependencies per route enough? Proposed answer: yes.
-- Should `KastApi.dependencies { }` exist? Proposed answer: yes, because `kastApi(...)` gives no other way to register.
-- Should `kastTest` get `setup`? Proposed answer: yes.
-- Should a nullable dependency be an error? Proposed answer: yes.
-- To check at implementation, before relying on it: that `provide<T> { }` works without `kotlin-reflect` on the classpath, and that `require` registered from a route is reported by the plugin's startup validation.
+- `io.ktor:ktor-server-di` is added to `kastapi-core` as an `implementation` dependency.
+- Up to three dependencies per route.
+- `KastApi.dependencies { }` exists, because `kastApi(...)` gives no other way to register.
+- `kastTest` gets `setup`; the existing signature stays as an overload.
+- A nullable dependency type is rejected at startup.
+- There is no request scope in this version.
+
+Two things were still to be checked when the ADR was accepted: that `provide<T> { }` works without `kotlin-reflect` on the classpath, and that a `require` registered from a route is reported by the startup validation of the plugin. The implementation checks both with tests, and the result is in the guide.
