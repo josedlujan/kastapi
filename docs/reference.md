@@ -114,6 +114,7 @@ public inline fun <reified I : Any, reified O> KastApi.post(
 - `KastCall` is the handler's receiver: it exposes `call: ApplicationCall` (the way out to Ktor) and `fun header(name: String): String?`.
 - `status` defaults: `post` → 201; the rest → 200.
 - `errors` declares, as status code and description, the errors that the handler sends with `HttpError`, so that they appear in the OpenAPI document: `errors = mapOf(404 to "The user does not exist")`. It is documentation only: KastAPI does not check that the handler sends them. Each status must be between 400 and 599 and must not be one that KastAPI already documents for the route (see below); otherwise installing fails with `KastApiConfigurationException`, even with `validateOnStartup = false`.
+- **Dependencies.** Each route function has overloads with one, two or three dependencies as type parameters after the output, `get<I, O, D1>(path) { input, d1 -> ... }`, and the handler receives them after the input. They are resolved with Ktor's dependency injection (`ktor-server-di`, an `api` dependency of `kastapi-core`), by type and without a name, and the routes that need each one are recorded, so that a missing provider, or one that fails while it is created, stops the application at startup with a `KastApiConfigurationException` that names the routes. `KastApi.dependencies { }` registers in the same container, for `kastApi { }`, which has no `Application`. A dependency type cannot be nullable (the bound is `Any`). Providers run once, so dependencies are application singletons; for something per request, declare a factory such as `() -> Session`. See the dependencies guide and [ADR-0008](adr/0008-dependency-injection.md).
 - Every `get` route also answers `HEAD` with the same binding, validation, status and headers, and no body. `HEAD` is not listed in the OpenAPI document.
 - There is also `group(prefix: String, tags: List<String> = emptyList(), block: KastApi.() -> Unit)` to group routes under a prefix.
 
@@ -223,4 +224,4 @@ public fun kastTest(block: KastApi.() -> Unit, test: suspend KastTestClient.() -
 
 ## 10. Out of scope for v0.1
 
-Dependency injection, authentication, response headers and `Set-Cookie`, form-data and files, WebSockets, KSP, generated client, API versioning, CORS (use the Ktor plugin directly via `installKastApi`).
+Authentication, response headers and `Set-Cookie`, form-data and files, WebSockets, KSP, generated client, API versioning, CORS (use the Ktor plugin directly via `installKastApi`).

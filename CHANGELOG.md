@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Route dependencies, resolved with Ktor's dependency injection (`ktor-server-di`, now an `api` dependency of `kastapi-core`). `get`, `post`, `put`, `patch` and `delete` have overloads with one, two or three dependencies as type parameters after the output, `get<I, O, UserRepository>("/users/{id}") { path, users -> ... }`, and the handler receives them after the input. When the modules are loaded, KastAPI resolves each one, and a missing provider, or one that fails while it is created, stops the application at startup with a `KastApiConfigurationException` that lists every problem with the route that needs it. `KastApi.dependencies { }` registers in the same container, for `kastApi { }`. Dependencies are application singletons; for something per request, declare a factory. `kastTest` has an overload with `setup`, which runs before the routes are installed, to override a dependency in a test. See the dependencies guide and ADR-0008.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

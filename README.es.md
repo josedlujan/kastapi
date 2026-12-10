@@ -106,6 +106,7 @@ Swagger UI se carga desde un CDN, así que necesita conexión a internet. El esq
 
 - Path, query y body desde una `data class`.
 - Headers y cookies tipados: `@Header("X-Request-Id")`, `@Cookie("session")`.
+- Dependencias declaradas en la ruta, `get<Entrada, Salida, UserRepository>(...)`, resueltas con la inyección de dependencias de Ktor y comprobadas al arrancar.
 - Validación declarativa: `@Min`, `@Max`, `@Length`, `@NotBlank`, `@Email`, `@Pattern`.
 - Errores `422` con todos los problemas, en un formato estable, en inglés o español (`Accept-Language`).
 - OpenAPI 3.1 en `/openapi.json` y Swagger UI en `/docs`, con los errores que puede enviar cada ruta.
@@ -130,8 +131,8 @@ handler.
 **Probablemente es para ti si** vienes de FastAPI o de Android y quieres un backend tipado sin aprender Spring, o si
 tu equipo mantiene hoy a mano la validación, las respuestas de error y la documentación de la API.
 
-**Probablemente no es para ti si** necesitas lo que KastAPI todavía no tiene (autenticación integrada, inyección de
-dependencias, subida de archivos, WebSockets), si tu configuración actual de Ktor ya
+**Probablemente no es para ti si** necesitas lo que KastAPI todavía no tiene (autenticación integrada, subida de
+archivos, WebSockets), si tu configuración actual de Ktor ya
 funciona bien, o si necesitas una API estable hoy: KastAPI es experimental, tiene un solo mantenedor y puede cambiar
 antes de la 1.0. Cuando te falte algo, puedes bajar a Ktor puro en cualquier momento (`installKastApi`,
 `KastCall.call`).
@@ -147,6 +148,7 @@ Guía completa en [`docs/guide`](docs/guide) (en inglés):
 5. [OpenAPI y Swagger UI](docs/guide/05-openapi.md)
 6. [Integrar con Ktor y probar](docs/guide/06-ktor-integration.md)
 7. [Logs y trazado de peticiones](docs/guide/07-logging.md)
+8. [Dependencias](docs/guide/08-dependency-injection.md)
 
 El estado del proyecto, las limitaciones conocidas y lo que falta para 1.0 están en [`docs/STATUS.md`](docs/STATUS.md). La referencia de la API está en [`docs/reference.md`](docs/reference.md) y la arquitectura en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
