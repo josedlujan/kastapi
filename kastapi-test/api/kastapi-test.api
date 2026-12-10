@@ -3,6 +3,7 @@ public final class dev/kastapi/test/KastTestClient {
 }
 
 public final class dev/kastapi/test/KastTestKt {
+	public static final fun kastTest (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 	public static final fun kastTest (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 }
 
