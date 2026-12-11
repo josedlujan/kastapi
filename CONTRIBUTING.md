@@ -39,7 +39,7 @@ Before 1.0 we still change the API, but we do it in steps so that upgrading is n
 
 - A replacement ships first. The old form is marked `@Deprecated` at `WARNING` level in that same release, with a `ReplaceWith` when possible, and keeps working with the same JVM signature.
 - In the next minor release the level goes to `ERROR`.
-- The release after that removes it.
+- The release after that removes it from source. If code compiled against an older version may still call it, it stays in the compiled class as `@Deprecated` at `HIDDEN` level, so that code keeps linking; `compat/binary-0.1` checks this.
 - Every deprecation and removal is listed in the `CHANGELOG`.
 
 `compat/binary-0.1` guards the first step: a consumer compiled against 0.1.1 from Maven Central has to keep linking and passing with the jars built from the current checkout. Do not delete or change a signature it uses before the removal schedule says so.
