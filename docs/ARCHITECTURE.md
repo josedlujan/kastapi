@@ -142,6 +142,16 @@ flowchart TD
     H -- no --> J[encodeToString serializer O]
 ```
 
+### 5.0 Dependencies
+
+A route that declares dependencies (`get<I, O, D1>`) goes through `KastApi.registerWithDependencies`, which the inline functions of `RouteDependencies.kt` call with the `TypeInfo` of each dependency (captured by the compiler, so KastAPI does no reflection). It does three things (ADR-0008):
+
+1. It gets the container with `application.dependencies`, which installs Ktor's DI plugin the first time it is used: an application without dependency routes never has it.
+2. It records, in a `DependencyCheck` (`startup/DependencyCheck.kt`), which route needs each key. When the modules finish loading (`ApplicationModulesLoaded`), the check resolves every key with `getBlocking` and stops the application with a `KastApiConfigurationException` if a provider is missing or fails while it is created, listing every problem with its route. Ktor's own `require` is not used: its report does not name the route.
+3. At each request, the handler takes each value from the container (`getDeferred(key).await()`, a provider has already run once) and passes them after the input.
+
+KastAPI has no container of its own. Dependencies are application singletons; the plugin closes the ones that are `AutoCloseable` when the application stops. A request scope is left out on purpose.
+
 ### 5.1 Binding
 
 | Method | `{path}` properties | Remaining properties |
@@ -313,4 +323,4 @@ Versions are pinned in `gradle/libs.versions.toml` and are always stable.
 
 ## 11. Out of scope for 0.1
 
-Dependency injection, authentication, response headers and `Set-Cookie`, forms and files, WebSockets, KSP, a generated client, API versioning and CORS of its own. The following phases are in the [roadmap](ROADMAP.md) and the current status is in [STATUS.md](STATUS.md).
+Authentication, response headers and `Set-Cookie`, forms and files, WebSockets, KSP, a generated client, API versioning and CORS of its own. The following phases are in the [roadmap](ROADMAP.md) and the current status is in [STATUS.md](STATUS.md).

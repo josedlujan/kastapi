@@ -106,6 +106,7 @@ Swagger UI is loaded from a CDN, so it needs an internet connection. The schema 
 
 - Path, query and body parameters from a `data class`.
 - Typed headers and cookies: `@Header("X-Request-Id")`, `@Cookie("session")`.
+- Dependencies declared in the route, `get<Input, Output, UserRepository>(...)`, resolved with Ktor's dependency injection and checked at startup.
 - Declarative validation: `@Min`, `@Max`, `@Length`, `@NotBlank`, `@Email`, `@Pattern`.
 - `422` errors that report every problem at once, in a stable format, in English or Spanish (`Accept-Language`).
 - OpenAPI 3.1 at `/openapi.json` and Swagger UI at `/docs`, including the errors that each route can send.
@@ -130,8 +131,8 @@ types of the handler.
 **It is probably for you if** you come from FastAPI or Android and want a typed backend without learning Spring,
 or if your team keeps validation, error responses and API docs in sync by hand today.
 
-**It is probably not for you if** you need what KastAPI does not have yet (built-in authentication, dependency
-injection, file uploads, WebSockets), if your current Ktor setup already works well, or
+**It is probably not for you if** you need what KastAPI does not have yet (built-in authentication, file
+uploads, WebSockets), if your current Ktor setup already works well, or
 if you need a stable API today: KastAPI is experimental, has one maintainer and may change before 1.0. When you need
 something it lacks, you can drop down to plain Ktor at any point (`installKastApi`, `KastCall.call`).
 
@@ -146,6 +147,7 @@ The full guide is in [`docs/guide`](docs/guide):
 5. [OpenAPI and Swagger UI](docs/guide/05-openapi.md)
 6. [Integrating with Ktor and testing](docs/guide/06-ktor-integration.md)
 7. [Logging and request tracing](docs/guide/07-logging.md)
+8. [Dependencies](docs/guide/08-dependency-injection.md)
 
 The project status, known limitations and what is missing for 1.0 are in [`docs/STATUS.md`](docs/STATUS.md). The API reference is in [`docs/reference.md`](docs/reference.md) and the architecture in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 

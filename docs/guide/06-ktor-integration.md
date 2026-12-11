@@ -67,7 +67,7 @@ class HealthTest {
 
 ## What 0.x does not include
 
-Dependency injection, authentication, response headers and `Set-Cookie`, forms and files, WebSockets, client generation and API versioning. They are in the [roadmap](../ROADMAP.md).
+Authentication, response headers and `Set-Cookie`, forms and files, WebSockets, client generation and API versioning. They are in the [roadmap](../ROADMAP.md).
 
 ## Next step
 

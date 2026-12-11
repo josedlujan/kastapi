@@ -8,6 +8,9 @@ dependencies {
     implementation(project(":kastapi-openapi"))
 
     api(libs.ktor.server.core)
+    // Dependencies are registered and resolved with Ktor's own container (ADR-0008). The receiver of
+    // `KastApi.dependencies { }` is its `DependencyRegistry`, so it is part of the public API.
+    api(libs.ktor.server.di)
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.server.status.pages)

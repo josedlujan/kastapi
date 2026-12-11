@@ -58,6 +58,14 @@ internal object Messages {
         millis: Long,
     ): String = "the @Pattern annotation on '$property' took longer than $millis ms and the value was rejected"
 
+    /** Reason shown when Ktor's container has nothing registered for a dependency. */
+    const val NO_PROVIDER = "no provider is registered for it"
+
+    fun dependencyNotResolved(
+        dependency: String,
+        reason: String,
+    ): String = "the dependency '$dependency' cannot be resolved: $reason."
+
     fun invalidErrorStatus(status: Int): String = "the declared error status $status must be between 400 and 599"
 
     fun errorStatusAlreadyDocumented(status: Int): String =

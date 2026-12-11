@@ -8,7 +8,7 @@ The number follows [Semantic Versioning](https://semver.org/): a `0.x` version m
 
 - There is no external usage feedback yet.
 - There are known limitations (see below).
-- Features planned in the [roadmap](ROADMAP.md) are missing: dependency injection, authentication, generation with KSP and a multiplatform client.
+- Features planned in the [roadmap](ROADMAP.md) are missing: authentication, generation with KSP and a multiplatform client.
 
 ## What is included
 
@@ -24,6 +24,7 @@ Ordered from most to least important.
 | `@Pattern` time limit is checked while the regex reads the text | A match is stopped after `patternTimeoutMillis`, but one stuck between two reads is not interrupted. Backtracking patterns still cost up to that time per value | A startup warning for suspicious patterns |
 | The `/docs` interface depends on a CDN | Without an internet connection it is not shown; `/openapi.json` is still served | Serve the resources from the application itself (changes the dependency policy) |
 | `kastapi-core` does not include logging (SLF4J) | Without an implementation on the classpath, the `500` error entry and the `@Pattern` time-limit warning are not written | It is documented in the [logging guide](guide/07-logging.md); the example uses logback |
+| Dependencies are application singletons | A dependency that must be new on each request (a database session) has to be declared as a factory, `() -> Session`, and the handler creates and closes it | A request scope of KastAPI's own, if real use asks for it (ADR-0008) |
 | Errors cannot be declared for a whole group of routes | `errors` is per route, so a `401` that every protected route can send has to be repeated | An `errors` parameter on `group` (ADR-0005), when authentication needs it |
 | `apiCheck` does not cover the DSL's `inline reified` functions | A change in `get`, `post`... is not detected by the tool | Compiling the example and the tests covers it in part |
 | An own `StatusPages` must be installed before `installKastApi` | Installing it afterwards throws `DuplicatePluginException` | It is documented |
@@ -46,7 +47,7 @@ Ordered from most to least important.
 
 ### For 0.4
 
-Condition in the [roadmap](ROADMAP.md): first users and feedback. Planned content: injectable dependencies. The `KastApiConfig` constructor with named arguments, a compile error since 0.3, is removed (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
+Dependency injection is already on `main` (ADR-0008). What remains for 0.4, once there are first users and feedback: the `KastApiConfig` constructor with named arguments, a compile error since 0.3, is removed (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
 
 ### For 1.0
 
