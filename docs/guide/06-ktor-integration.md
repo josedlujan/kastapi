@@ -35,7 +35,7 @@ Rules:
 Add the test module:
 
 ```kotlin
-testImplementation("dev.kastapi:kastapi-test:0.3.0")
+testImplementation("dev.kastapi:kastapi-test:0.4.0")
 testImplementation(kotlin("test"))
 ```
 
