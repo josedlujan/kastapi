@@ -16,6 +16,11 @@ updates:
     commit-message:
       prefix: build
     open-pull-requests-limit: 5
+    ignore:
+      # Kotlin 2.5 writes metadata that Kotlin 2.3 cannot read, and the oldest supported Kotlin is 2.3
+      # (compat/kotlin-2.3). Moving to 2.5 is a decision of its own; patch releases of 2.4 still come.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">= 2.5.0"]
     groups:
       # These must move together: the Kotlin compiler plugin and its serialization plugin.
       kotlin:
