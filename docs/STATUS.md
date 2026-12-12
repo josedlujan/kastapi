@@ -47,7 +47,7 @@ Ordered from most to least important.
 
 ### For 0.4
 
-Dependency injection is already on `main` (ADR-0008). What remains for 0.4, once there are first users and feedback: the `KastApiConfig` constructor with named arguments, a compile error since 0.3, is removed (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
+Already on `main`: dependency injection (ADR-0008) and the removal of the `KastApiConfig` constructor with named arguments, a compile error since 0.3 (see the deprecation policy in [CONTRIBUTING](../CONTRIBUTING.md)).
 
 ### For 1.0
 

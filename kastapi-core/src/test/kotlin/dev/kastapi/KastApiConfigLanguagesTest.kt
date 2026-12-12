@@ -27,14 +27,6 @@ class KastApiConfigLanguagesTest {
     }
 
     @Test
-    fun `the old named-argument form keeps the default languages`() {
-        @Suppress("DEPRECATION_ERROR")
-        val config = KastApiConfig(docsPath = "/help")
-        assertEquals(KastApiConfig().languages, config.languages)
-        assertEquals("en", config.defaultLanguage)
-    }
-
-    @Test
     fun `the languages and the default language can be set`() {
         val french = object : ErrorMessages() {}
         val config =

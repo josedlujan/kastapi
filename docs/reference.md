@@ -77,7 +77,7 @@ val config = KastApiConfig {
 }
 ```
 
-`KastApiConfig()` gives every default. The constructor with named arguments from 0.1 still works but is deprecated (see CONTRIBUTING for the removal schedule). `KastApiConfig` is not a data class anymore: it has `equals`, `hashCode` and `toString`, but no `copy` or `componentN`.
+`KastApiConfig()` gives every default. The constructor with named arguments from 0.1 was removed from source in 0.4; use the builder. `KastApiConfig` is not a data class anymore: it has `equals`, `hashCode` and `toString`, but no `copy` or `componentN`.
 
 
 | Property | Type | Default | Effect |

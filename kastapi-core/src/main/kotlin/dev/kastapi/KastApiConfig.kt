@@ -58,15 +58,13 @@ public class KastApiConfig internal constructor(
     }
 
     /**
-     * Creates a configuration from named arguments.
-     *
-     * A compile error since 0.3 (it was a warning in 0.2) and removed in the release after that. It stays in the
-     * compiled class so that code built against 0.1 or 0.2 keeps linking. Use `KastApiConfig { ... }` instead.
+     * The constructor with named arguments of 0.1. Removed from source in 0.4 (a warning in 0.2, a compile error in
+     * 0.3). It stays in the compiled class because code built against 0.1 calls it, also for `KastApiConfig()`. Use
+     * `KastApiConfig { ... }` instead.
      */
     @Deprecated(
         message = "Use the builder: KastApiConfig { docsPath = \"/help\" }",
-        replaceWith = ReplaceWith("KastApiConfig { }"),
-        level = DeprecationLevel.ERROR,
+        level = DeprecationLevel.HIDDEN,
     )
     public constructor(
         docsPath: String? = DEFAULT_DOCS_PATH,

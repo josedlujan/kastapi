@@ -46,7 +46,7 @@ public final class dev/kastapi/KastApi {
 
 public final class dev/kastapi/KastApiConfig {
 	public synthetic fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/Json;ZJ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/Json;ZJ)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/Json;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDefaultLanguage ()Ljava/lang/String;

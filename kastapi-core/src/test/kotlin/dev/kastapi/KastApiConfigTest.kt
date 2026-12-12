@@ -63,40 +63,6 @@ class KastApiConfigTest {
     }
 
     @Test
-    @Suppress("DEPRECATION_ERROR")
-    fun `the deprecated named-argument form still works`() {
-        val config = KastApiConfig(docsPath = "/help", maxBodyBytes = 10)
-        assertEquals("/help", config.docsPath)
-        assertEquals("/openapi.json", config.openApiPath)
-        assertEquals(10L, config.maxBodyBytes)
-        assertTrue(config.validateOnStartup)
-    }
-
-    @Test
-    @Suppress("DEPRECATION_ERROR")
-    fun `a non-positive limit is rejected by the deprecated form`() {
-        assertFailsWith<IllegalArgumentException> { KastApiConfig(maxBodyBytes = 0) }
-        assertFailsWith<IllegalArgumentException> { KastApiConfig(maxBodyBytes = -5) }
-    }
-
-    @Test
-    @Suppress("DEPRECATION_ERROR")
-    fun `both forms build equal configurations`() {
-        val json = Json { ignoreUnknownKeys = true }
-        val old = KastApiConfig("/a", "/b", json, false, 7)
-        val new =
-            KastApiConfig {
-                docsPath = "/a"
-                openApiPath = "/b"
-                this.json = json
-                validateOnStartup = false
-                maxBodyBytes = 7
-            }
-        assertEquals(old, new)
-        assertEquals(old.hashCode(), new.hashCode())
-    }
-
-    @Test
     fun `equals and hashCode compare every property`() {
         val base = KastApiConfig()
         assertEquals(base, KastApiConfig())
@@ -117,10 +83,11 @@ class KastApiConfigTest {
     }
 
     @Test
-    fun `the constructor with named arguments is a compile error and the no-argument one is hidden`() {
-        val named = KastApiConfig::class.java.constructors.single { it.parameterCount == 5 }
-        assertEquals(DeprecationLevel.ERROR, named.getAnnotation(Deprecated::class.java).level)
-        val noArguments = KastApiConfig::class.java.constructors.single { it.parameterCount == 0 }
+    fun `the constructor with named arguments and the no-argument one are hidden but stay in the class`() {
+        val constructors = KastApiConfig::class.java.constructors
+        val named = constructors.single { it.parameterCount == 5 }
+        assertEquals(DeprecationLevel.HIDDEN, named.getAnnotation(Deprecated::class.java).level)
+        val noArguments = constructors.single { it.parameterCount == 0 }
         assertEquals(DeprecationLevel.HIDDEN, noArguments.getAnnotation(Deprecated::class.java).level)
     }
 }
