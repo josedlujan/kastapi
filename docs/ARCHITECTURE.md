@@ -288,6 +288,7 @@ KastAPI is a layer on top of Ktor ([ADR-0001](adr/0001-build-on-ktor.md)): it us
 | [0006](adr/0006-typed-headers-and-cookies.md) | Typed headers and cookies with `@Header` and `@Cookie` on the input properties | Header and cookie values get the same typing, validation and documentation as the rest of the input | `Authorization` is bound but not written in the OpenAPI document; lists are not supported |
 | [0007](adr/0007-localized-error-messages.md) | Localized error messages chosen with `Accept-Language`, as an open `ErrorMessages` class per language | The client-facing texts can follow the caller's language; the default is unchanged | About 25 members become public API before 1.0 |
 | [0008](adr/0008-dependency-injection.md) | Route dependencies declared as type parameters and resolved with Ktor's dependency injection | A route says what it needs in its signature and a missing provider stops the application at startup, without a second container | Application scope only: no request scope |
+| [0009](adr/0009-compile-with-newer-kotlin-target-older.md) | Compile with the newest Kotlin, with language and API version 2.4 and `kotlin-stdlib` 2.4.21 | Kotlin can be updated while projects on Kotlin 2.3 keep working | The library code cannot use features newer than Kotlin 2.4 |
 
 ---
 

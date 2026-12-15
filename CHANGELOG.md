@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- KastAPI is built with Kotlin 2.5.0. The published classes still target Kotlin 2.4 (language and API version) and depend on `kotlin-stdlib` 2.4.21, so projects on Kotlin 2.3 or newer can keep using it. See ADR-0009.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added
