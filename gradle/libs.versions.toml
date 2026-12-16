@@ -7,7 +7,7 @@ ktlint-plugin = "15.0.0"
 ktlint-engine = "1.8.0"
 logback = "1.6.8"
 maven-publish-plugin = "0.37.0"
-dokka = "2.3.0"
+dokka = "2.3.1"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
