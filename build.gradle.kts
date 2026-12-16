@@ -28,6 +28,13 @@ configure(subprojects.filter { it.path != ":examples" }) {
 
     extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
         jvmToolchain(21)
+        // Compiled with the current Kotlin, but the output targets Kotlin 2.4 so that projects on Kotlin 2.3 can
+        // still read it (ADR-0009). Raise these together with the oldest supported Kotlin.
+        coreLibrariesVersion = "2.4.21"
+        compilerOptions {
+            languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4)
+            apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4)
+        }
     }
 
     extensions.configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
